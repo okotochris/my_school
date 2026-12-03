@@ -4,201 +4,374 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin - Junior Secondary School Result Upload</title>
-    <Link rel="stylesheet" href="../styles/style.css" />
+    <style>
+        :root {
+            --primary: #1d4ed8;
+            --primary-dark: #1e40af;
+            --tint: #eff6ff;
+            --tint-line: #dbeafe;
+            --ink: #1f2937;
+            --muted: #6b7280;
+            --line: #e5e7eb;
+            --bg: #f1f5f9;
+            --danger: #b91c1c;
+            --ok: #15803d;
+        }
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            line-height: 1.45;
+        }
+        .topbar { background: #fff; border-bottom: 1px solid var(--line); padding: 14px 24px; }
+        .topbar a { color: var(--primary); font-weight: 600; text-decoration: none; }
+        .topbar a:hover { text-decoration: underline; }
+
+        .page { max-width: 1120px; margin: 0 auto; padding: 28px 20px 40px; }
+        .page h1 { margin: 0; font-size: 26px; }
+        .page .sub { margin: 6px 0 24px; color: var(--muted); font-size: 14px; }
+
+        .card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 22px;
+            margin-bottom: 20px;
+        }
+        .card-head {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+        }
+        .card-head h2 {
+            margin: 0; font-size: 14px; letter-spacing: .05em;
+            text-transform: uppercase; color: var(--primary);
+        }
+
+        .grid { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .grid + .grid { margin-top: 16px; }
+        .span-2 { grid-column: span 2; }
+        .span-4 { grid-column: 1 / -1; }
+        .field label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+        .field.action { align-self: end; }
+
+        input, select {
+            width: 100%; padding: 10px 12px; font: inherit; font-size: 14px;
+            color: var(--ink); background: #fff;
+            border: 1px solid #d1d5db; border-radius: 10px;
+        }
+        input:focus, select:focus { outline: 2px solid #93c5fd; border-color: var(--primary); }
+        input[readonly] { background: #f9fafb; color: #374151; }
+
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 10px 18px; font: inherit; font-size: 14px; font-weight: 600;
+            border-radius: 10px; border: 1px solid transparent; cursor: pointer;
+            background: var(--primary); color: #fff; width: 100%; text-decoration: none;
+        }
+        .btn:hover { background: var(--primary-dark); }
+        .btn:disabled { opacity: .6; cursor: not-allowed; }
+        .btn.secondary { background: #fff; color: var(--primary); border-color: #93c5fd; width: auto; }
+        .btn.secondary:hover { background: var(--tint); }
+        .btn.save { width: auto; min-width: 180px; padding: 12px 24px; }
+
+        .respond { color: var(--danger); font-size: 14px; margin-top: 12px; }
+        .respond:empty { display: none; }
+
+        /* ---------- Subjects ---------- */
+        .subject-head, .subject-row {
+            display: grid; gap: 10px; align-items: center;
+            grid-template-columns: minmax(190px, 2.2fr) repeat(4, minmax(60px, .7fr)) minmax(60px, .7fr) minmax(52px, .6fr) minmax(110px, 1fr);
+        }
+        .subject-head {
+            padding: 0 0 8px; border-bottom: 1px solid var(--line);
+            font-size: 12px; font-weight: 600; color: var(--muted);
+        }
+        .subject-head span { text-align: center; }
+        .subject-head span:first-child { text-align: left; }
+        .subject-row { padding: 8px 0; border-bottom: 1px solid #f3f4f6; }
+        .cell::before { display: none; }
+        .cell input { text-align: center; padding: 9px 8px; }
+        .cell.name input, .cell.remark-cell input { text-align: left; }
+        .cell input.subject-name { font-weight: 600; }
+        .cell input.total { font-weight: 700; }
+
+        /* ---------- Performance ---------- */
+        .stats { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .stat { background: var(--tint); border: 1px solid var(--tint-line); border-radius: 12px; padding: 14px; }
+        .stat label { display: block; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+        .stat input { border: none; background: transparent; padding: 0; font-size: 22px; font-weight: 700; color: var(--primary-dark); }
+
+        /* ---------- Action bar ---------- */
+        .actions {
+            position: sticky; bottom: 0; z-index: 5;
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            padding: 14px 0; background: rgba(241, 245, 249, .96);
+            border-top: 1px solid var(--line);
+        }
+        #upload { margin: 0; font-size: 14px; color: var(--danger); min-height: 20px; }
+
+        /* ---------- No subjects ---------- */
+        .empty-page {
+            max-width: 520px; margin: 40px auto; text-align: center;
+            background: #fff; border: 1px dashed #bfdbfe; border-radius: 16px; padding: 44px 24px;
+        }
+        .empty-page .icon {
+            width: 56px; height: 56px; margin: 0 auto 18px; border-radius: 14px;
+            background: var(--tint); color: var(--primary);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .empty-page h3 { margin: 0; font-size: 18px; }
+        .empty-page p { margin: 8px 0 22px; color: var(--muted); font-size: 14px; }
+        .empty-page .btn { width: auto; }
+
+        /* ---------- Tablet and phone ---------- */
+        @media (max-width: 900px) {
+            .grid, .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .span-4 { grid-column: 1 / -1; }
+
+            .subject-head { display: none; }
+            .subject-row {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                background: #f8fafc; border: 1px solid var(--line);
+                border-radius: 12px; padding: 12px; margin-bottom: 12px;
+            }
+            .cell::before {
+                display: block; content: attr(data-label);
+                margin-bottom: 4px; font-size: 11px; font-weight: 600; color: var(--muted);
+            }
+            .cell.name, .cell.remark-cell { grid-column: 1 / -1; }
+        }
+        @media (max-width: 560px) {
+            .page { padding: 20px 14px 32px; }
+            .card { padding: 16px; }
+            .grid, .stats { grid-template-columns: 1fr; }
+            .span-2 { grid-column: auto; }
+            .actions { flex-direction: column-reverse; align-items: stretch; }
+            .btn.save { width: 100%; }
+        }
+    </style>
 </head>
 <body>
-    <header>
-        <nav>
-            <a href="../admin">Back to Admin</a>
-        </nav>
+    <header class="topbar">
+        <a href="../admin">&larr; Back to Admin</a>
     </header>
-     <% if (subject && subject.subjects && subject.subjects.length > 0) { %>
-        <div class="platform">
-            <h2><%= subject.subjectClass.toUpperCase() %> SECONDARY SCHOOL FORM</h2>
-        </div>
-        <div class="upload_result">
-            <form onsubmit="submitResult(event)" id="form" >
-                <fieldset class="studentInfo">
-                    <legend>STUDENT INFO:</legend>
-                    <div class="student-info-grid">
+
+    <% if (subject && subject.subjects && subject.subjects.length > 0) {
+        const classOptions = {
+            Senior: ["SS 1", "SS 2", "SS 3"],
+            Junior: ["JSS 1", "JSS 2", "JSS 3"],
+            Basic: ["BASIC 1", "BASIC 2", "BASIC 3", "BASIC 4", "BASIC 5", "BASIC 6"],
+            Nursery: ["PRE NURSERY", "NURSERY 1", "NURSERY 2", "NURSERY 3"]
+        };
+        const options = classOptions[subject.subjectClass] || classOptions.Nursery;
+
+        const promotionOptions = {
+            Senior: ["SS 2", "SS 3"],
+            Junior: ["JSS 2", "JSS 3", "SS 1"],
+            Basic: ["BASIC 2", "BASIC 3", "BASIC 4", "BASIC 5", "BASIC 6"],
+            Nursery: ["NURSERY 1", "NURSERY 2", "NURSERY 3"]
+        };
+        const promoteOptions = promotionOptions[subject.subjectClass] || [];
+
+        const sessions = ['2023 - 2024', '2024 - 2025', '2025 - 2026', '2026 - 2027'];
+        // Default to the session running now (sessions start around September)
+        const now = new Date();
+        const startYear = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+        const currentSession = startYear + ' - ' + (startYear + 1);
+    %>
+    <main class="page">
+        <h1><%= subject.subjectClass.toUpperCase() %> SECONDARY SCHOOL FORM</h1>
+        <p class="sub">Enter each subject's scores, check the performance summary, then upload the result.</p>
+
+        <form onsubmit="submitResult(event)" id="form" autocomplete="off">
+            <!-- Student -->
+            <section class="card studentInfo">
+                <div class="card-head"><h2>Student</h2></div>
+
+                <div class="grid student-info-grid">
+                    <div class="field span-2">
+                        <label for="userName">Full name</label>
                         <input type="text" placeholder="First Name Middle Name Last Name" name="fullname" id="userName" required />
-                        <input type="text"  placeholder="ID eg JGE3853HTE" readonly name="studentId" id="studentId" required />
-                        <button type="button" style="width:100px; font-size:14px;" onclick="student()">Get ID</button>
                     </div>
-                    <div id="respond" style="color:red; text-align: center; margin: 0.5rem 0;"></div>
-                <% const classOptions = {
-                        Senior: ["SS 1", "SS 2", "SS 3"],
-                        Junior: ["JSS 1", "JSS 2", "JSS 3"],
-                        Basic: ["BASIC 1", "BASIC 2", "BASIC 3", "BASIC 4", "BASIC 5", "BASIC 6"],
-                        Nursery: ["PRE NURSERY", "NURSERY 1", "NURSERY 2", "NURSERY 3"]
-                    };
-
-                    const options = classOptions[subject.subjectClass] || classOptions.Nursery;
-                    %>
-
-                <div class="term-class-grid">
-
-                    <label>CLASS</label>
-                    <select id="Sclass" name="studentClass" required>
-                        <option value="" disabled selected>Select Class</option>
-                        <% options.forEach(item => { %>
-                            <option value="<%= item %>">
-                                <%= item %>
-                            </option>
-                        <% }) %>
-                    </select>
-
-                    <label>SCHOOL TERM</label>
-                 <input type="text" id="Sterm" name="term" list="termOptions" placeholder="Select Term" required>
-
-                <datalist id="termOptions">
-                    <option value="FIRST TERM"></option>
-                    <option value="SECOND TERM"></option>
-                    <option value="THIRD TERM"></option>
-                </datalist>
-
+                    <div class="field">
+                        <label for="studentId">Student ID</label>
+                        <input type="text" placeholder="ID eg JGE3853HTE" readonly name="studentId" id="studentId" required />
+                    </div>
+                    <div class="field action">
+                        <button type="button" class="btn" onclick="student()">Get ID</button>
+                    </div>
                 </div>
-                </fieldset>
 
-                <fieldset>
-                    <legend>RESULT INFO:</legend>
-                    <!-- SUBJECT -->
-                
+                <div id="respond" class="respond"></div>
 
-        <% subject.subjects.forEach(item => { %>
-            <div class="subject-row">
-                <input
-                    type="text"
-                    class="subject-name"
-                    value="<%= item.subjectName %>"
-                    readonly
-                >
-
-                <input type="number" placeholder="First Test" class="test1">
-                <input type="number" placeholder="Second Test" class="test2">
-                <input type="number" placeholder="CA" class="cca">
-                <input type="number" placeholder="EXAM" class="exam">
-
-                <input type="text" placeholder="Total" class="total" readonly>
-                <input type="text" placeholder="Grade" class="grade" readonly>
-                <input type="text" placeholder="Remark" class="remark" readonly>
-            </div>
-        <% }) %>
-
-  
-                </fieldset>
-                <fieldset>
-                    <legend>STUDENT PERFORMANCE</legend>
-                    <div class="performance-grid">
-                        <div>
-                            <label>No. of subjects offered:</label>
-                            <input type="text" placeholder="No. of subjects offered" id="No_subj" name="No_subj" readonly />
-                        </div>
-                        <div>
-                            <label>Average score:</label>
-                            <input type="text" placeholder="Average score" id="average" name="average" required readonly />
-                        </div>
-                        <div>
-                            <label>Score obtainable:</label>
-                            <input type="text" placeholder="Score obtainable" id="score_obtainable" name="score_obtainable" readonly />
-                        </div>
-                        <div>
-                            <label>Total score obtained:</label>
-                            <input type="text" id="score_obtain" placeholder="Total score obtained" name="score_obtain" readonly />
-                        </div>
-                        <button type="button" style="width:150px; font-size:14px;" id="Calc">Compute Scores</button>
-                    </div>
-                </fieldset>
-                <fieldset>
-                    <legend>CLASS TEACHER REPORT</legend>
-                    <div class="other-info-grid">
-                        <select name="section" id="section" required>
-                            <option value="" disabled selected>Academic Section</option>
-                            <option value="2023 - 2024">2023 - 2024</option>
-                            <option value="2024 - 2025" >2024 - 2025</option>
-                            <option value="2025 - 2026" selected>2025 - 2026</option>
-                            <option value="2026 - 2027">2026 - 2027</option>
+                <div class="grid term-class-grid">
+                    <div class="field span-2">
+                        <label for="Sclass">Class</label>
+                        <select id="Sclass" name="studentClass" required>
+                            <option value="" disabled selected>Select class</option>
+                            <% options.forEach(item => { %>
+                                <option value="<%= item %>"><%= item %></option>
+                            <% }) %>
                         </select>
-                        <input type="number" placeholder="Times present" name="present" />
-                        <input type="number" placeholder="Times absent" name="absent" />
-                        <input type="text" placeholder="Next term resume" name="nextterm"  />
-                        <%
-                            const promotionOptions = {
-                                Senior: ["SS 2", "SS 3"],
-                                Junior: ["JSS 2", "JSS 3", "SS 1"],
-                                Basic: ["BASIC 2", "BASIC 3", "BASIC 4", "BASIC 5", "BASIC 6"],
-                                Nursery: ["NURSERY 1", "NURSERY 2", "NURSERY 3"]
-                            };
-
-                            const promoteOptions = promotionOptions[subject.subjectClass] || [];
-                            %>
-
-                            <select id="promotedto" name="promote">
-
-                                <option value="" disabled selected>Promoted to</option>
-
-                                <% promoteOptions.forEach(item => { %>
-
-                                    <option value="<%= item %>">
-                                        <%= item %>
-                                    </option>
-
-                                <% }) %>
-
-                            </select>
                     </div>
-                </fieldset>
-                <fieldset>
-                    <legend>OTHER INFORMATION</legend>
-                    <div class="other-info-grid">
-                        <input type="number" placeholder="Outstanding fees" name="fee" />
-                        <input type="text" placeholder="Class Teacher Report" id="report" name="tReport"  />
-                        <input type="text" placeholder="Head Teacher Report" name="Treport" id="Treport"  />
+                    <div class="field span-2">
+                        <label for="Sterm">School term</label>
+                        <input type="text" id="Sterm" name="term" list="termOptions" placeholder="Select term" required>
+                        <datalist id="termOptions">
+                            <option value="FIRST TERM"></option>
+                            <option value="SECOND TERM"></option>
+                            <option value="THIRD TERM"></option>
+                        </datalist>
                     </div>
-                </fieldset>
-                <fieldset class="schoolInfo">
-                    <legend>School Info:</legend>
-                    <button id="upload-button">Upload Result</button>
-                </fieldset>
-                <p id="upload" style="color:red;"></p>
-            </form>
+                </div>
+            </section>
+
+            <!-- Subjects -->
+            <section class="card">
+                <div class="card-head"><h2>Result info</h2></div>
+
+                <div class="subject-head">
+                    <span>Subject</span><span>1st Test</span><span>2nd Test</span><span>CA</span>
+                    <span>Exam</span><span>Total</span><span>Grade</span><span>Remark</span>
+                </div>
+
+                <% subject.subjects.forEach(item => { %>
+                    <div class="subject-row">
+                        <div class="cell name" data-label="Subject">
+                            <input type="text" class="subject-name" value="<%= item.subjectName %>" readonly>
+                        </div>
+                        <div class="cell" data-label="1st Test">
+                            <input type="number" min="0" step="any" placeholder="0" class="test1">
+                        </div>
+                        <div class="cell" data-label="2nd Test">
+                            <input type="number" min="0" step="any" placeholder="0" class="test2">
+                        </div>
+                        <div class="cell" data-label="CA">
+                            <input type="number" min="0" step="any" placeholder="0" class="cca">
+                        </div>
+                        <div class="cell" data-label="Exam">
+                            <input type="number" min="0" step="any" placeholder="0" class="exam">
+                        </div>
+                        <div class="cell" data-label="Total">
+                            <input type="text" placeholder="Total" class="total" readonly>
+                        </div>
+                        <div class="cell" data-label="Grade">
+                            <input type="text" placeholder="Grade" class="grade" readonly>
+                        </div>
+                        <div class="cell remark-cell" data-label="Remark">
+                            <input type="text" placeholder="Remark" class="remark" readonly>
+                        </div>
+                    </div>
+                <% }) %>
+            </section>
+
+            <!-- Performance -->
+            <section class="card">
+                <div class="card-head">
+                    <h2>Student performance</h2>
+                    <button type="button" class="btn secondary" id="Calc">Compute scores</button>
+                </div>
+                <div class="stats performance-grid">
+                    <div class="stat">
+                        <label for="No_subj">Subjects offered</label>
+                        <input type="text" id="No_subj" name="No_subj" readonly />
+                    </div>
+                    <div class="stat">
+                        <label for="average">Average score</label>
+                        <input type="text" id="average" name="average" required readonly />
+                    </div>
+                    <div class="stat">
+                        <label for="score_obtain">Total score obtained</label>
+                        <input type="text" id="score_obtain" name="score_obtain" readonly />
+                    </div>
+                    <div class="stat">
+                        <label for="score_obtainable">Score obtainable</label>
+                        <input type="text" id="score_obtainable" name="score_obtainable" readonly />
+                    </div>
+                </div>
+            </section>
+
+            <!-- Class teacher report -->
+            <section class="card">
+                <div class="card-head"><h2>Class teacher report</h2></div>
+                <div class="grid other-info-grid">
+                    <div class="field">
+                        <label for="section">Academic session</label>
+                        <select name="section" id="section" required>
+                            <% sessions.forEach(item => { %>
+                                <option value="<%= item %>" <%= item === currentSession ? 'selected' : '' %>><%= item %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="present">Times present</label>
+                        <input type="number" min="0" placeholder="0" name="present" id="present" />
+                    </div>
+                    <div class="field">
+                        <label for="absent">Times absent</label>
+                        <input type="number" min="0" placeholder="0" name="absent" id="absent" />
+                    </div>
+                    <div class="field">
+                        <label for="nextTerm">Next term resumes</label>
+                        <input type="text" placeholder="e.g. 8 January 2027" name="nextTerm" id="nextTerm" />
+                    </div>
+                    <div class="field span-2">
+                        <label for="promotedto">Promoted to</label>
+                        <select id="promotedto" name="promote">
+                            <option value="" disabled selected>Promoted to</option>
+                            <% promoteOptions.forEach(item => { %>
+                                <option value="<%= item %>"><%= item %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Other information -->
+            <section class="card">
+                <div class="card-head"><h2>Other information</h2></div>
+                <div class="grid other-info-grid">
+                    <div class="field">
+                        <label for="fee">Outstanding fees</label>
+                        <input type="number" min="0" placeholder="e.g. 25000" name="fee" id="fee" />
+                    </div>
+                    <div class="field span-4">
+                        <label for="report">Class teacher report</label>
+                        <input type="text" placeholder="Class teacher's comment" id="report" name="tReport" />
+                    </div>
+                    <div class="field span-4">
+                        <label for="Treport">Head teacher report</label>
+                        <input type="text" placeholder="Head teacher's comment" name="Treport" id="Treport" />
+                    </div>
+                </div>
+            </section>
+
+            <div class="actions schoolInfo">
+                <p id="upload" role="status" aria-live="polite"></p>
+                <button id="upload-button" type="submit" class="btn save">Upload Result</button>
+            </div>
+        </form>
+    </main>
+    <% } else { %>
+    <main class="page">
+        <div class="empty-page">
+            <div class="icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                </svg>
+            </div>
+            <h3>No subjects for this class</h3>
+            <p>Subjects assigned to this class will appear here. Add subjects to begin managing student results.</p>
+            <a href="/admin/subject-management" class="btn">+ Add Subject</a>
         </div>
-          <% } else { %>
-
-        <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 px-6 py-14 text-center">
-
-        <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
-            <svg xmlns="http://www.w3.org/2000/svg"
-                class="h-7 w-7"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="1.8">
-                <path stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-            </svg>
-        </div>
-
-        <h3 class="text-base font-semibold text-gray-900">
-            No subjects for this class
-        </h3>
-
-        <p class="mt-2 max-w-md text-sm text-gray-500">
-            Subjects assigned to this class will appear here. Add subjects to begin managing student results.
-        </p>
-
-        <a href="/admin/subject-management"
-        class="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700">
-            <span class="text-lg leading-none">+</span>
-            Add Subject
-        </a>
-
-    </div>
-
+    </main>
     <% } %>
+
     <%- include('./partials/popup') %>
-   
+
     <script src="../js/fetch.js"></script>
     <script src="../js/upDateStudentClass.js"></script>
     <script src="../js/isResultUploaded.js"></script>

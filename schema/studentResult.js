@@ -9,6 +9,7 @@ const studentResultSchema = new Schema({
   passport: String,
   admissionNo: String,
   section: String,
+  dob:String,
   term: { type: String, required: true },
   schoolName: { type: String, required: true },
   subjects: [
@@ -29,7 +30,11 @@ const studentResultSchema = new Schema({
   promote: String,
   nextTerm: String,
   No_subj:String,
-  fees: Number,
+  
+  fees: {
+    type:Number,
+    default:0,
+  },
  
     present: { type: Number, default: 0 },
     absent: { type: Number, default: 0 },

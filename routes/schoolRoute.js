@@ -975,4 +975,22 @@ router.delete('/admin/delete-scheme-of-work/:id', async(req, res)=>{
         console.log(err)
     }
 })
+
+//GETING RESULT FROM DATABASE
+router.get("/student-result", async (req, res) => {
+  const { studentId, term, sClass } = req.query;
+  let school = req.session.school;
+
+  try {
+    const result = await StudentResult.findOne({studentId, term, studentClass:sClass, schoolName:school})
+    if (!result) {
+        return res.status(404).json("result not found");
+    }
+    res.status(200).json(result);
+
+  } catch (err) {
+    res.status(500).json("server error");
+    console.log(err);
+  }
+});
 module.exports = router;

@@ -203,23 +203,29 @@ router.post('/api/upload-attendace', isAuthenticated, async(req, res)=>{
     }
 })
 
-router.get('/api/school-name/:itemName/:inputField', async(req, res)=>{
-  try{
-    const {itemName, inputField} = req.params
-    let isRegister = null
-    if(inputField == 'schoolName'){
-       isRegister = await SchoolProfile.findOne({schoolName:{$regex:itemName, $options:'i'}})
-    }else{
-       isRegister = await SchoolProfile.findOne({schoolEmail:{$regex:itemName, $options:'i'}})
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+router.get("/api/school-name/:itemName/:inputField", async (req, res) => {
+  try {
+    const { inputField } = req.params;
+    const itemName = String(req.params.itemName || "").trim();
+
+    if (!itemName) return res.status(400).json({ message: "Value is required" });
+    if (!["schoolName", "email"].includes(inputField)) {
+      return res.status(400).json({ message: "Invalid field" });
     }
-    
-    if(!isRegister){
-      return res.status(200).json({response:false})
-    }
-  
-    res.status(200).json({message:inputField, response:true})
-  }catch(err){
-    res.status(500).json({message:'server error'})
+
+    const field = inputField === "schoolName" ? "schoolName" : "schoolEmail";
+
+    // exact match, ignoring upper/lower case
+    const exists = await SchoolProfile.exists({
+      [field]: new RegExp(`^${escapeRegex(itemName)}$`, "i"),
+    });
+
+    res.status(200).json({ exists: !!exists, field: inputField });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "server error" });
   }
-})
+});
 module.exports = router;

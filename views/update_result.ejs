@@ -1,168 +1,645 @@
+<%
+    const studentClass = [
+        'PRE NURSERY', 'NURSERY 1', 'NURSERY 2', 'NURSERY 3',
+        'BASIC 1', 'BASIC 2', 'BASIC 3', 'BASIC 4', 'BASIC 5', 'BASIC 6',
+        'JSS 1', 'JSS 2', 'JSS 3',
+        'SS 1', 'SS 2', 'SS 3',
+    ]
+    const term = ['FIRST TERM', 'SECOND TERM', 'THIRD TERM']
+    const session = ['2023 - 2024', '2024 - 2025', '2025 - 2026', '2026 - 2027']
+    const commonSubjects = [
+        'ENGLISH LANGUAGE', 'MATHEMATICS', 'BASIC SCIENCE', 'SOCIAL STUDIES',
+        'CIVIC EDUCATION', 'COMPUTER STUDIES', 'AGRICULTURAL SCIENCE',
+        'CHRISTIAN RELIGIOUS STUDIES', 'CULTURAL AND CREATIVE ARTS',
+        'PHYSICAL AND HEALTH EDUCATION', 'HANDWRITING', 'VERBAL REASONING',
+        'QUANTITATIVE REASONING', 'FRENCH', 'YORUBA', 'IGBO', 'HAUSA',
+    ]
+    // Default the session to the one running now (sessions start around September)
+    const now = new Date()
+    const startYear = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1
+    const currentSession = startYear + ' - ' + (startYear + 1)
+%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin - Update Primary Result</title>
-    <link rel="stylesheet" type="text/css" href="styles/style.css">
+    <style>
+        :root {
+            --primary: #6b21a8;
+            --primary-dark: #581c87;
+            --ink: #1f2937;
+            --muted: #6b7280;
+            --line: #e5e7eb;
+            --bg: #f3f4f6;
+            --danger: #b91c1c;
+            --ok: #15803d;
+        }
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            line-height: 1.45;
+        }
+        .topbar { background: #fff; border-bottom: 1px solid var(--line); padding: 14px 24px; }
+        .topbar a { color: var(--primary); font-weight: 600; text-decoration: none; }
+        .topbar a:hover { text-decoration: underline; }
+
+        .page { max-width: 1120px; margin: 0 auto; padding: 28px 20px 40px; }
+        .page h1 { margin: 0; font-size: 26px; }
+        .page .sub { margin: 6px 0 24px; color: var(--muted); font-size: 14px; }
+
+        .card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 22px;
+            margin-bottom: 20px;
+        }
+        .card-head {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+        }
+        .card-head h2 {
+            margin: 0; font-size: 14px; letter-spacing: .05em;
+            text-transform: uppercase; color: var(--primary);
+        }
+
+        .grid { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .span-2 { grid-column: span 2; }
+        .span-4 { grid-column: 1 / -1; }
+        .field label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+        .field.action { align-self: end; }
+
+        input, select {
+            width: 100%; padding: 10px 12px; font: inherit; font-size: 14px;
+            color: var(--ink); background: #fff;
+            border: 1px solid #d1d5db; border-radius: 10px;
+        }
+        input:focus, select:focus { outline: 2px solid #d8b4fe; border-color: var(--primary); }
+        input[readonly] { background: #f9fafb; color: #374151; }
+
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 10px 18px; font: inherit; font-size: 14px; font-weight: 600;
+            border-radius: 10px; border: 1px solid transparent; cursor: pointer;
+            background: var(--primary); color: #fff; width: 100%;
+        }
+        .btn:hover { background: var(--primary-dark); }
+        .btn:disabled { opacity: .6; cursor: not-allowed; }
+        .btn.secondary { background: #fff; color: var(--primary); border-color: #d8b4fe; width: auto; }
+        .btn.secondary:hover { background: #faf5ff; }
+        .btn.save { width: auto; min-width: 180px; padding: 12px 24px; }
+
+        .spinner {
+            width: 14px; height: 14px; border-radius: 50%;
+            border: 2px solid currentColor; border-top-color: transparent;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ---------- Subjects ---------- */
+        .subject-head, .subject-row {
+            display: grid; gap: 10px; align-items: center;
+            grid-template-columns: minmax(190px, 2.2fr) repeat(4, minmax(60px, .7fr)) minmax(60px, .7fr) minmax(52px, .6fr) minmax(110px, 1fr) 40px;
+        }
+        .subject-head {
+            padding: 0 0 8px; border-bottom: 1px solid var(--line);
+            font-size: 12px; font-weight: 600; color: var(--muted);
+        }
+        .subject-head span { text-align: center; }
+        .subject-head span:first-child { text-align: left; }
+        .subject-row { padding: 8px 0; border-bottom: 1px solid #f3f4f6; }
+        .cell::before { display: none; }
+        .cell input { text-align: center; padding: 9px 8px; }
+        .cell.name input, .cell.remark-cell input { text-align: left; }
+        .cell input.total { font-weight: 700; }
+
+        .remove-row {
+            width: 36px; height: 36px; font-size: 20px; line-height: 1;
+            color: var(--danger); background: #fff;
+            border: 1px solid #fecaca; border-radius: 10px; cursor: pointer;
+        }
+        .remove-row:hover { background: #fef2f2; }
+
+        .empty {
+            text-align: center; padding: 34px 16px; color: var(--muted);
+            border: 1px dashed #d1d5db; border-radius: 12px; font-size: 14px;
+        }
+        .add-row-bottom { margin-top: 14px; }
+
+        /* ---------- Performance ---------- */
+        .stats { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .stat { background: #faf5ff; border: 1px solid #f3e8ff; border-radius: 12px; padding: 14px; }
+        .stat label { display: block; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+        .stat input { border: none; background: transparent; padding: 0; font-size: 22px; font-weight: 700; color: var(--primary-dark); }
+
+        /* ---------- Action bar ---------- */
+        .actions {
+            position: sticky; bottom: 0; z-index: 5;
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            padding: 14px 0; background: rgba(243, 244, 246, .96);
+            border-top: 1px solid var(--line);
+        }
+        .status { font-size: 14px; min-height: 20px; }
+        .status.error { color: var(--danger); }
+        .status.success { color: var(--ok); }
+        .status.info { color: var(--muted); }
+
+        datalist { display: none; }
+
+        /* ---------- Tablet and phone ---------- */
+        @media (max-width: 900px) {
+            .grid, .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .span-4 { grid-column: 1 / -1; }
+
+            .subject-head { display: none; }
+            .subject-row {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                background: #fafafa; border: 1px solid var(--line);
+                border-radius: 12px; padding: 12px; margin-bottom: 12px;
+            }
+            .cell::before {
+                display: block; content: attr(data-label);
+                margin-bottom: 4px; font-size: 11px; font-weight: 600; color: var(--muted);
+            }
+            .cell.name { grid-column: 1 / -1; }
+            .cell.remark-cell { grid-column: span 2; }
+            .cell.del { grid-column: 1 / -1; text-align: right; }
+            .cell.del::before { display: none; }
+        }
+        @media (max-width: 560px) {
+            .page { padding: 20px 14px 32px; }
+            .card { padding: 16px; }
+            .grid, .stats { grid-template-columns: 1fr; }
+            .span-2 { grid-column: auto; }
+            .actions { flex-direction: column-reverse; align-items: stretch; }
+            .btn.save { width: 100%; }
+        }
+    </style>
 </head>
 <body>
-    <header>
-        <nav>
-            <a href="./admin">Back to Admin</a>
-        </nav>
+    <header class="topbar">
+        <a href="./admin">&larr; Back to Admin</a>
     </header>
-    <div class="platform">
-        <h2>UPDATE PRIMARY RESULT</h2>
-    </div>
-    <div class="upload_result">
-        <form id="updateForm" method="POST" enctype="multipart/form-data">
-            <fieldset class="studentInfo">
-                <legend>STUDENT INFO:</legend>
-                <div class="student-info-grid">
-                    <input type="text" placeholder="First Name Middle Name Last Name" name="userName" id="userName" readonly />
-                    <input type="text" placeholder="Student ID" name="studentId" id="studentId" required />
-                    <button type="button" style="width:100px; font-size:14px;" id="getDetails">Get Details</button>
-                </div>
-                <div id="respond" style="color:red; text-align: center; margin: 0.5rem 0;"></div>
-                <div class="term-class-grid">
-                    <label>CLASS</label>
-                    <select name="class" id="Sclass" required>
-                        <option value="" disabled selected>Select Class</option>
-                        <option value="BASIC 1">BASIC 1</option>
-                        <option value="BASIC 2">BASIC 2</option>
-                        <option value="BASIC 3">BASIC 3</option>
-                        <option value="BASIC 4">BASIC 4</option>
-                        <option value="BASIC 5">BASIC 5</option>
-                        <option value="BASIC 6">BASIC 6</option>
-                    </select>
-                    <label>SCHOOL TERM</label>
-                    <select id="Sterm" name="term" required>
-                        <option value="" disabled selected>Select Term</option>
-                        <option value="FIRST TERM">FIRST TERM</option>
-                        <option value="SECOND TERM">SECOND TERM</option>
-                        <option value="THIRD TERM">THIRD TERM</option>
-                    </select>
-                </div>
-            </fieldset>
 
-            <fieldset>
-                <legend>RESULT INFO:</legend>
-                <!-- English Language -->
-                <div class="subject-row">
-                    <input type="text" value="English Language" name="eng" id="eng" readonly />
-                    <input type="number" placeholder="1st Test" name="eng1st" id="eng1st" oninput="calculateSubject('eng')" />
-                    <input type="number" placeholder="2nd Test" name="eng2nd" id="eng2nd" oninput="calculateSubject('eng')" />
-                    <input type="number" id="engca" name="engca" placeholder="CA" oninput="calculateSubject('eng')" />
-                    <input type="number" placeholder="Exam" name="engexam" id="engexam" oninput="calculateSubject('eng')" />
-                    <input type="text" placeholder="TOTAL SCORE" name="engscore" id="engscore" readonly />
-                    <input type="text" placeholder="GRADE" name="engG" id="engG" readonly />
-                    <input type="text" name="engRemark" id="engRemark" placeholder="Remark" readonly />
+    <main class="page">
+        <h1>Update primary result</h1>
+        <p class="sub">Load a student, edit or add subjects, then save the changes.</p>
+
+        <form id="updateForm" autocomplete="off">
+            <!-- Student -->
+            <section class="card">
+                <div class="card-head"><h2>Student</h2></div>
+                <div class="grid">
+                    <div class="field">
+                        <label for="Sclass">Class</label>
+                        <select name="class" id="Sclass" required>
+                            <option value="" disabled selected>Select class</option>
+                            <% studentClass.forEach(item => { %>
+                                <option><%= item %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="Sterm">School term</label>
+                        <select id="Sterm" name="term" required>
+                            <option value="" disabled selected>Select term</option>
+                            <% term.forEach(item => { %>
+                                <option><%= item %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="studentId">Student ID</label>
+                        <input type="text" placeholder="Student ID" name="studentId" id="studentId" required />
+                    </div>
+                    <div class="field action">
+                        <button type="button" class="btn" id="getDetails">Get Details</button>
+                    </div>
+                    <div class="field span-4">
+                        <label for="fullname">Full name</label>
+                        <input type="text" placeholder="Loaded after you click Get Details" name="fullname" id="fullname" readonly />
+                    </div>
                 </div>
-               
-            </fieldset>
-            <fieldset>
-                <legend>STUDENT PERFORMANCE</legend>
-                <div class="performance-grid">
-                    <div>
-                        <label>No. of subjects offered:</label>
-                        <input type="text" placeholder="No. of subjects offered" id="No_subj" name="No_subj" readonly />
-                    </div>
-                    <div>
-                        <label>Average score:</label>
-                        <input type="text" placeholder="Average score" id="average" name="average" required readonly />
-                    </div>
-                    <div>
-                        <label>Score obtainable:</label>
-                        <input type="text" placeholder="Score obtainable" id="score_obtainable" name="score_obtainable" readonly />
-                    </div>
-                    <div>
-                        <label>Total score obtained:</label>
-                        <input type="text" id="score_obtain" placeholder="Total score obtained" name="score_obtain" readonly />
-                    </div>
-                    <button type="button" style="width:100px; font-size:14px;" id="Calc">Compute Scores</button>
+            </section>
+
+            <!-- Subjects -->
+            <section class="card">
+                <div class="card-head">
+                    <h2>Subjects</h2>
+                    <button type="button" class="btn secondary" id="addRow">+ Add subject</button>
                 </div>
-            </fieldset>
-            <fieldset>
-                <legend>OTHER INFORMATION</legend>
-                <div class="other-info-grid">
-                    <select name="section" id="section" required>
-                        <option value="" disabled selected>Academic Section</option>
-                        <option value="2023 - 2024">2023 - 2024</option>
-                        <option value="2024 - 2025" selected>2024 - 2025</option>
-                        <option value="2025 - 2026">2025 - 2026</option>
-                        <option value="2026 - 2027">2026 - 2027</option>
-                    </select>
-                    <input type="text" placeholder="Times present" name="present" id="present" />
-                    <input type="text" placeholder="Times absent" name="absent" id="absent" />
-                    <input type="text" placeholder="Class Teacher Report" id="tReport" name="tReport" />
-                    <input type="text" placeholder="Head Teacher Report" name="Treport" id="Treport" readonly />
-                    <input type="text" placeholder="Next term resume" name="nextterm" value="" />
-                    <select id="promotedto" name="promote">
-                        <option value="" disabled selected>Promoted to</option>
-                        <option value="BASIC 2">BASIC 2</option>
-                        <option value="BASIC 3">BASIC 3</option>
-                        <option value="BASIC 4">BASIC 4</option>
-                        <option value="BASIC 5">BASIC 5</option>
-                        <option value="BASIC 6">BASIC 6</option>
-                        <option value="JSS 1">JSS 1</option>
-                    </select>
-                    <input type="text" placeholder="Outstanding fees" name="fees" id="fees" />
+
+                <div class="subject-head" id="subjectHead" hidden>
+                    <span>Subject</span><span>1st Test</span><span>2nd Test</span><span>CA</span>
+                    <span>Exam</span><span>Total</span><span>Grade</span><span>Remark</span><span></span>
                 </div>
-            </fieldset>
-            <fieldset class="schoolInfo">
-                <legend>School Info:</legend>
-                <button id="submitbutton" type="submit">Update Result</button>
-            </fieldset>
-            <p id="upload" style="color:red;"></p>
+
+                <div id="rows"></div>
+
+                <div class="empty" id="emptyState">
+                    No subjects yet. Click <strong>Get Details</strong> to load a student's result, or <strong>Add subject</strong> to start one.
+                </div>
+
+                <datalist id="subjectList">
+                    <% commonSubjects.forEach(item => { %>
+                        <option value="<%= item %>"></option>
+                    <% }) %>
+                </datalist>
+            </section>
+
+            <!-- Performance -->
+            <section class="card">
+                <div class="card-head">
+                    <h2>Student performance</h2>
+                    <button type="button" class="btn secondary" id="Calc">Compute scores</button>
+                </div>
+                <div class="stats">
+                    <div class="stat">
+                        <label for="No_subj">Subjects offered</label>
+                        <input type="text" id="No_subj" name="No_subj" readonly />
+                    </div>
+                    <div class="stat">
+                        <label for="average">Average score</label>
+                        <input type="text" id="average" name="average" readonly />
+                    </div>
+                    <div class="stat">
+                        <label for="score_obtain">Total score obtained</label>
+                        <input type="text" id="score_obtain" name="score_obtain" readonly />
+                    </div>
+                    <div class="stat">
+                        <label for="score_obtainable">Score obtainable</label>
+                        <input type="text" id="score_obtainable" name="score_obtainable" readonly />
+                    </div>
+                </div>
+            </section>
+
+            <!-- Other information -->
+            <section class="card">
+                <div class="card-head"><h2>Other information</h2></div>
+                <div class="grid">
+                    <div class="field">
+                        <label for="section">Academic session</label>
+                        <select name="section" id="section" required>
+                            <% session.forEach(item => { %>
+                                <option value="<%= item %>" <%= item === currentSession ? 'selected' : '' %>><%= item %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="present">Times present</label>
+                        <input type="number" min="0" placeholder="0" name="present" id="present" />
+                    </div>
+                    <div class="field">
+                        <label for="absent">Times absent</label>
+                        <input type="number" min="0" placeholder="0" name="absent" id="absent" />
+                    </div>
+                    <div class="field">
+                        <label for="fees">Outstanding fees</label>
+                        <input type="text" placeholder="e.g. 25,000" name="fees" id="fees" />
+                    </div>
+                    <div class="field">
+                        <label for="nextTerm">Next term resumes</label>
+                        <input type="text" placeholder="e.g. 8 January 2027" name="nextTerm" id="nextTerm" />
+                    </div>
+                    <div class="field">
+                        <label for="promotedto">Promoted to</label>
+                        <select id="promotedto" name="promote">
+                            <option value="" selected>Not applicable</option>
+                            <% studentClass.forEach(item => { %>
+                                <option><%= item %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <div class="field span-2">
+                        <label for="Treport">Head teacher report (automatic)</label>
+                        <input type="text" name="Treport" id="Treport" readonly />
+                    </div>
+                    <div class="field span-4">
+                        <label for="tReport">Class teacher report</label>
+                        <input type="text" placeholder="Class teacher's comment" id="tReport" name="tReport" />
+                    </div>
+                </div>
+            </section>
+
+            <div class="actions">
+                <p class="status" id="status" role="status" aria-live="polite"></p>
+                <button id="submitbutton" class="btn save" type="submit">Update Result</button>
+            </div>
         </form>
-    </div>
+    </main>
 
     <script>
-      
-        function showLoading(getDetailsBtn) {
-               
-                getDetailsBtn.innerHTML = '<span style="display: inline-flex; align-items: center; gap: 0.5rem;">Loading <div style="width: 12px; height: 12px; border: 2px solid #fff; border-top: 2px solid transparent; border-radius: 50%; animation: spin 1s linear infinite;"></div></span>';
-                getDetailsBtn.disabled = true;
+    (() => {
+        const $ = (id) => document.getElementById(id);
+        const form = $("updateForm");
+        const rowsEl = $("rows");
+        const emptyEl = $("emptyState");
+        const headEl = $("subjectHead");
+        const statusEl = $("status");
+        const getBtn = $("getDetails");
+        const saveBtn = $("submitbutton");
+
+        const CLASS_ORDER = [
+            "PRE NURSERY", "NURSERY 1", "NURSERY 2", "NURSERY 3",
+            "BASIC 1", "BASIC 2", "BASIC 3", "BASIC 4", "BASIC 5", "BASIC 6",
+            "JSS 1", "JSS 2", "JSS 3", "SS 1", "SS 2", "SS 3",
+        ];
+        const GRADES = [
+            { min: 80, grade: "A+", remark: "Excellent" },
+            { min: 70, grade: "A", remark: "Very Good" },
+            { min: 60, grade: "B", remark: "Credit" },
+            { min: 50, grade: "C", remark: "Merit" },
+            { min: 40, grade: "D", remark: "Pass" },
+            { min: 1, grade: "F", remark: "Fail" },
+        ];
+
+        const num = (v) => Number(v) || 0;
+
+        function setStatus(message, type = "info") {
+            statusEl.textContent = message || "";
+            statusEl.className = "status" + (message ? " " + type : "");
         }
 
-        function hideLoading(getDetailsBtn) {
-                getDetailsBtn.innerHTML = 'Update Result';
-                getDetailsBtn.disabled = false;
-        
-        }
-
-
-    let form = document.getElementById('updateForm');
-      form.onsubmit = async (e)=> {
-            e.preventDefault();
-            showLoading(document.getElementById('submitbutton'))
-            let formData = new FormData(form);
-            const data = Object.fromEntries(formData.entries())
-            try {
-                let result = await fetch('/update_basic_result', {
-                    method: 'PATCH',
-                    headers:{'Content-Type':"application/json"},
-                    body: JSON.stringify(data)
-                });
-                let responseText = await result.text();
-                if (responseText) {
-                    showMessagePopup(`${responseText}`);
-                    if (result.ok) {
-                        form.reset(); // Optional: reset after success
-                    }
-                }
-            } catch (err) {
-                console.log(err);
-                showMessagePopup('Update failed. Please try again.');
-            }finally{
-                hideLoading(document.getElementById('submitbutton'))
+        function setBusy(btn, busy, busyText) {
+            if (busy) {
+                btn.dataset.idle = btn.textContent;
+                btn.innerHTML = '<span class="spinner"></span>' + busyText;
+                btn.disabled = true;
+            } else {
+                btn.textContent = btn.dataset.idle || btn.textContent;
+                btn.disabled = false;
             }
         }
-    </script>
 
-    <script src="js/main.js"></script>
-    <script src="primary_score.js"></script>
-    <script src="js/fetchResult.js"></script>
+        /* ------------------------------ Rows ------------------------------ */
+        function makeInput(type, cls, value, readOnly) {
+            const el = document.createElement("input");
+            el.type = type;
+            el.className = cls;
+            el.value = value ?? "";
+            if (type === "number") {
+                el.min = 0;
+                el.step = "any";
+                el.inputMode = "decimal";
+            }
+            if (readOnly) {
+                el.readOnly = true;
+                el.tabIndex = -1;
+            }
+            return el;
+        }
+
+        function cell(label, child, extraClass) {
+            const div = document.createElement("div");
+            div.className = "cell" + (extraClass ? " " + extraClass : "");
+            div.dataset.label = label;
+            div.appendChild(child);
+            return div;
+        }
+
+        function addRow(item = {}) {
+            const row = document.createElement("div");
+            row.className = "subject-row";
+
+            const name = makeInput("text", "subject-name", item.subjectName);
+            name.placeholder = "Subject name";
+            name.setAttribute("list", "subjectList");
+            name.autocomplete = "off";
+
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "remove-row";
+            remove.title = "Remove subject";
+            remove.setAttribute("aria-label", "Remove subject");
+            remove.textContent = "\u00d7";
+
+            row.append(
+                cell("Subject", name, "name"),
+                cell("1st Test", makeInput("number", "test1", item.firstTest)),
+                cell("2nd Test", makeInput("number", "test2", item.secondTest ?? item.secondText)),
+                cell("CA", makeInput("number", "cca", item.cca ?? item.ca)),
+                cell("Exam", makeInput("number", "exam", item.exam)),
+                cell("Total", makeInput("number", "total", "", true)),
+                cell("Grade", makeInput("text", "grade", "", true)),
+                cell("Remark", makeInput("text", "remark", "", true), "remark-cell"),
+                cell("", remove, "del")
+            );
+
+            rowsEl.appendChild(row);
+            calculateRow(row);
+            return row;
+        }
+
+        function calculateRow(row) {
+            const val = (cls) => num(row.querySelector("." + cls).value);
+            const total = Math.round((val("test1") + val("test2") + val("cca") + val("exam")) * 100) / 100;
+            const g = GRADES.find((x) => total >= x.min);
+
+            row.querySelector(".total").value = total;
+            row.querySelector(".grade").value = g ? g.grade : "";
+            row.querySelector(".remark").value = g ? g.remark : "";
+        }
+
+        const allRows = () => [...rowsEl.querySelectorAll(".subject-row")];
+        const nameOf = (row) => row.querySelector(".subject-name").value.trim();
+        const namedRows = () => allRows().filter((row) => nameOf(row));
+
+        /* --------------------------- Performance --------------------------- */
+        function buildReport(avg) {
+            let report;
+            if (avg >= 80) report = "Excellent Performance. Keep It Up";
+            else if (avg >= 70) report = "Very Good Performance. Keep It Up";
+            else if (avg >= 50) report = "Good Performance";
+            else report = "Poor Performance. Try Harder Next Term";
+
+            if ($("Sterm").value === "THIRD TERM" && avg >= 50) {
+                const current = $("Sclass").value;
+                const i = CLASS_ORDER.indexOf(current);
+                if (i !== -1 && i < CLASS_ORDER.length - 1) report += ` Promoted to ${CLASS_ORDER[i + 1]}`;
+                else if (current === "SS 3") report += " Graduated";
+            }
+            return report;
+        }
+
+        function updateSummary() {
+            const rows = namedRows();
+            const count = rows.length;
+            const total = rows.reduce((sum, r) => sum + num(r.querySelector(".total").value), 0);
+            const avg = count ? total / count : 0;
+
+            $("No_subj").value = count || "";
+            $("average").value = count ? avg.toFixed(2) : "";
+            $("score_obtain").value = count ? Math.round(total * 100) / 100 : "";
+            $("score_obtainable").value = count ? count * 100 : "";
+            $("Treport").value = count ? buildReport(avg) : "";
+        }
+
+        function refresh() {
+            const has = rowsEl.children.length > 0;
+            emptyEl.hidden = has;
+            headEl.hidden = !has;
+            updateSummary();
+        }
+
+        /* ------------------------------ Events ----------------------------- */
+        rowsEl.addEventListener("input", (e) => {
+            if (e.target.matches("input[type='number']")) calculateRow(e.target.closest(".subject-row"));
+            updateSummary();
+        });
+
+        rowsEl.addEventListener("click", (e) => {
+            const btn = e.target.closest(".remove-row");
+            if (!btn) return;
+            btn.closest(".subject-row").remove();
+            refresh();
+        });
+
+        $("addRow").addEventListener("click", () => {
+            const row = addRow();
+            refresh();
+            row.querySelector(".subject-name").focus();
+        });
+
+        $("Calc").addEventListener("click", () => {
+            allRows().forEach(calculateRow);
+            updateSummary();
+        });
+
+        // The automatic report depends on the term and class
+        $("Sterm").addEventListener("change", updateSummary);
+        $("Sclass").addEventListener("change", updateSummary);
+
+        /* ---------------------------- Get details ---------------------------- */
+        function loadStudent(data) {
+            rowsEl.innerHTML = "";
+            (Array.isArray(data.subjects) ? data.subjects : []).forEach((item) => addRow(item));
+
+            const set = (id, v) => {
+                if (v !== undefined && v !== null) $(id).value = v;
+            };
+            set("fullname", data.fullname);
+            set("section", data.section);
+            set("absent", data.absent);
+            set("present", data.present);
+            set("tReport", data.tReport);
+            set("promotedto", data.promote);
+            set("fees", data.fees);
+            set("nextTerm", data.nextTerm);
+
+            refresh();
+            setStatus(`Loaded ${data.fullname || "student"}.`, "success");
+        }
+
+        getBtn.addEventListener("click", async () => {
+            const studentId = $("studentId").value.trim();
+            const schoolTerm = $("Sterm").value;
+            const studentclass = $("Sclass").value;
+
+            if (!studentId || !schoolTerm || !studentclass) {
+                setStatus("Select the class and term, and enter the student ID first.", "error");
+                return;
+            }
+
+            setStatus("");
+            setBusy(getBtn, true, "Loading");
+            try {
+                const qs = new URLSearchParams({ studentId, term: schoolTerm, sClass: studentclass });
+                const res = await fetch(`/student-result?${qs}`);
+                if (!res.ok) {
+                    setStatus("Result not found for that student, class and term.", "error");
+                    return;
+                }
+                loadStudent(await res.json());
+            } catch (err) {
+                console.error(err);
+                setStatus("Could not load the result. Check your connection.", "error");
+            } finally {
+                setBusy(getBtn, false);
+            }
+        });
+
+        /* ------------------------------- Save ------------------------------- */
+        function collectSubjects() {
+            return namedRows().map((row) => {
+                const v = (cls) => row.querySelector("." + cls).value;
+                return {
+                    subjectName: nameOf(row),
+                    firstTest: num(v("test1")),
+                    secondTest: num(v("test2")),
+                    cca: num(v("cca")),
+                    exam: num(v("exam")),
+                    total: num(v("total")),
+                    grade: v("grade"),
+                    remark: v("remark"),
+                };
+            });
+        }
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            if (!$("fullname").value) {
+                setStatus("Click Get Details to load the student first.", "error");
+                return;
+            }
+
+            allRows().forEach(calculateRow);
+            updateSummary();
+
+            const subjects = collectSubjects();
+            const unnamedWithScores = allRows().some(
+                (r) => !nameOf(r) && num(r.querySelector(".total").value) > 0
+            );
+
+            if (!subjects.length) return setStatus("Add at least one subject.", "error");
+            if (unnamedWithScores) return setStatus("Give every subject that has scores a name.", "error");
+
+            const names = subjects.map((s) => s.subjectName.toLowerCase());
+            if (new Set(names).size !== names.length) {
+                return setStatus("Two subjects have the same name.", "error");
+            }
+
+            const payload = Object.fromEntries(new FormData(form).entries());
+            payload.subjects = subjects;
+
+            setStatus("");
+            setBusy(saveBtn, true, "Saving");
+            try {
+                const res = await fetch("/update-result", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload),
+                });
+
+                let text = (await res.text()).trim();
+                try {
+                    const json = JSON.parse(text);
+                    text = json.msg || json.message || text;
+                } catch (_) {}
+
+                setStatus(text || (res.ok ? "Result updated." : "Update failed."), res.ok ? "success" : "error");
+
+                if (res.ok) {
+                    form.reset();
+                    rowsEl.innerHTML = "";
+                    refresh();
+                }
+            } catch (err) {
+                console.error(err);
+                setStatus("Update failed. Please try again.", "error");
+            } finally {
+                setBusy(saveBtn, false);
+            }
+        });
+
+        refresh();
+    })();
+    </script>
 </body>
 </html>

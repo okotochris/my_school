@@ -3,6 +3,7 @@ const Subject = require('../schema/subject')
 const isAuthenticated = require('../utility/authenticated.js')
 const StudentResult = require('../schema/studentResult.js')
 const SchoolPfofile = require('../schema/schoolProfile.js')
+const Student = require('../schema/studentProfile.js')
 const router = express.Router()
 
 
@@ -22,7 +23,13 @@ router.get('/upload_result/:subjectclass', isAuthenticated, async(req, res)=>{
 router.post('/upload-student-result', isAuthenticated, async(req, res)=>{
     try{
        const schoolName = req.session.school;
+       const studentId = req.body.studentId
+       const student = await Student.findOne({studentId})
+       req.body.passport = student.passport
+       req.body.dob = student.dob
        req.body.schoolName = schoolName
+       req.body.gender = student.gender
+       req.body.admissionNo = student.admissionNo
        const result = await StudentResult.create(req.body)
        res.status(200).json({message:"result uploaded"})
        await SchoolPfofile.findOneAndUpdate(

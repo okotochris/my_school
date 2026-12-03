@@ -33,13 +33,19 @@
                      <input type="text" autocomplete="off" placeholder="Enter your full name" name="user_name" id="user_name" required/>
                 </div>
                 <div class="form-group">
-                    <label for="school">School Name</label>
-                    <input type="text" autocomplete="off" id="school" name="school" placeholder="School Name" onblur="isRegister(event, 'schoolName')" required/>
+                     <label for="name">School Name</label>
+                    <input type="text" ... id="school" name="school" placeholder="School Name" required/>
+                    <small id="school-error" style="color:red;"></small>
                 </div>
                 <div class="form-group">
                      <label for="email">Email</label>
-                     <input type="email" placeholder="Enter your email" name="email" id="email" onblur="isRegister(event, 'email')" autocomplete="off" required />
+                    <input type="email" ... id="email" name="email" placeholder="Enter your email" required />
+                    <small id="email-error" style="color:red;"></small>
                 </div>
+
+
+
+
                 <div class="form-group">
                      <label for="role">Role</label>
                      <input type="text" name="role" readonly value="admin" id="role" required />
@@ -80,75 +86,84 @@
         </div>
         </section>
     <%-include("partials/footer") %>
-    <script>
-        const form = document.getElementById('login-form');
-        const button =document.getElementById('submit-button')
-       
-        form.addEventListener('submit', async (e) => {
-        e.preventDefault(); // ✅ prevent default form submission
-        const formData = new FormData(form);
-       
-        button.innerText = "Creating Account....."
-        button.disabled = true;
-        try {
-            const res = await fetch('/admin_form', {
-                method: "POST",
-                body: formData
-            });
-            const data = await res.json();
-            if(res.ok){
-            return window.location.href = `/admin`;
-            }
-            button.style.backgroundColor = 'red'
-            button.innerText = data.msg
-        } catch (error) {
-            button.style.backgroundColor = 'red'
-            button.innerText = 'server error'
-            console.error(error);
-        }finally{
-             button.disabled = false;
-        }
-        });
-        function reset(){
-            button.style.backgroundColor = ' #0ea5e9'
-            button.disabled = false;
-            button.innerText = "signup"
-        }
-        document.getElementById('email').oninput=()=>{
-            reset()
-        }
-        document.getElementById('password').oninput=()=>{
-            reset()
-        }
+  <script>
+  const form = document.getElementById("login-form");
+  const button = document.getElementById("submit-button");
+  const DEFAULT_LABEL = "Create Account";
 
-        async function isRegister(e, inputField){
-            e.preventDefault()
-           try{   
-                let itemName = null
-                if(inputField == 'schoolName'){
-                    return itemName == document.getElementById('school').value
-                    itemName = document.getElementById('school').value
-                }else{
-                    itemName = document.getElementById('email').value
-                }
-                const res = await fetch(`/api/school-name/${itemName}/${inputField}`)
-            
-            if(!res.ok){
-                throw  Error('somthing went wrong')
-                return;
-            }
-            const {message, response} = await res.json()
-            console.log(message, response)
-            if(!response){
-                return document.getElementById('respond').innerHTML += `<li>${message} has already been registerd</li>`
-            }
-            return document.getElementById('respond').innerText = ''
-           }catch(err){
-            console.log(err)
-           }
-           
-        }
-    </script>
+  const taken = { schoolName: false, email: false };
+  const fields = {
+    schoolName: { input: document.getElementById("school"), error: document.getElementById("school-error"), label: "School name" },
+    email: { input: document.getElementById("email"), error: document.getElementById("email-error"), label: "Email" },
+  };
+
+  async function isRegister(inputField) {
+    const { input, error, label } = fields[inputField];
+    const value = input.value.trim();
+
+    error.textContent = "";
+    taken[inputField] = false;
+    if (!value) return;
+
+    try {
+      const res = await fetch(`/api/school-name/${encodeURIComponent(value)}/${inputField}`);
+      if (!res.ok) throw new Error("Check failed");
+      const { exists } = await res.json();
+
+      if (input.value.trim() !== value) return; // user kept typing, ignore old answer
+      if (exists) {
+        taken[inputField] = true;
+        error.innerHTML = `${label} "${value}" is already registered. <a href="/login" style="color: blue; text-decoration: underline;">Login instead</a>.`;
+      }
+    } catch (err) {
+      console.error(err); // the server checks again on submit, so don't block the user
+    }
+  }
+
+  function reset() {
+    button.style.backgroundColor = "#0ea5e9";
+    button.disabled = false;
+    button.innerText = DEFAULT_LABEL;
+  }
+
+  Object.keys(fields).forEach((name) => {
+    const { input, error } = fields[name];
+    input.addEventListener("blur", () => isRegister(name));
+    input.addEventListener("input", () => {
+      taken[name] = false;
+      error.textContent = "";
+      reset();
+    });
+  });
+  document.getElementById("password").addEventListener("input", reset);
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    // make sure both checks have finished before sending
+    await Promise.all([isRegister("schoolName"), isRegister("email")]);
+    if (taken.schoolName || taken.email) return;
+
+    button.innerText = "Creating Account.....";
+    button.disabled = true;
+
+    try {
+      const res = await fetch("/admin_form", { method: "POST", body: new FormData(form) });
+      const data = await res.json();
+
+      if (res.ok) return (window.location.href = "/admin");
+
+      button.style.backgroundColor = "red";
+      button.innerText = data.msg || "Something went wrong";
+    } catch (error) {
+      button.style.backgroundColor = "red";
+      button.innerText = "Server error";
+      console.error(error);
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
     <script src="js/navigation.js"></script>
      <script src="js/menu2.js"></script>
     </body>

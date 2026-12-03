@@ -425,4 +425,89 @@ router.patch('/admin/school-settings',
 
     }
 );
+
+const GRADES = [
+  { min: 80, grade: "A+", remark: "Excellent" },
+  { min: 70, grade: "A", remark: "Very Good" },
+  { min: 60, grade: "B", remark: "Credit" },
+  { min: 50, grade: "C", remark: "Merit" },
+  { min: 40, grade: "D", remark: "Pass" },
+  { min: 1, grade: "F", remark: "Fail" },
+];
+const num = (v) => Math.max(0, Number(v) || 0);
+const text = (v) => String(v ?? "").trim();
+
+router.patch("/update-result", isAuthenticated, async (req, res) => {
+  try {
+    const studentClass = text(req.body.class);
+    const term = text(req.body.term);
+    const studentId = text(req.body.studentId);
+    const section = text(req.body.section); // academic session
+
+    if (!studentClass || !term || !studentId || !section) {
+      return res.status(400).json({ message: "Class, term, session and student ID are required" });
+    }
+    if (!Array.isArray(req.body.subjects) || !req.body.subjects.length) {
+      return res.status(400).json({ message: "Add at least one subject" });
+    }
+
+    // Rebuild every subject on the server so totals and grades can't be faked
+    const subjects = req.body.subjects
+      .filter((s) => text(s.subjectName))
+      .map((s) => {
+        const firstTest = num(s.firstTest);
+        const secondTest = num(s.secondTest);
+        const cca = num(s.cca);
+        const exam = num(s.exam);
+        const total = Math.round((firstTest + secondTest + cca + exam) * 100) / 100;
+        const g = GRADES.find((x) => total >= x.min);
+        return {
+          subjectName: text(s.subjectName),
+          firstTest, secondTest, cca, exam, total,
+          grade: g ? g.grade : "",
+          remark: g ? g.remark : "",
+        };
+      });
+
+    if (!subjects.length) return res.status(400).json({ message: "Add at least one subject" });
+
+    const names = subjects.map((s) => s.subjectName.toLowerCase());
+    if (new Set(names).size !== names.length) {
+      return res.status(400).json({ message: "Two subjects have the same name" });
+    }
+
+    const scoreObtain = subjects.reduce((sum, s) => sum + s.total, 0);
+
+    const updated = await StudentResult.findOneAndUpdate(
+      {
+        studentClass, term, studentId, section,
+        // , school: req.user.schoolId   <- add your school field so one school can't edit another's results
+      },
+      {
+        $set: {
+          subjects,
+          No_subj: subjects.length,
+          score_obtain: scoreObtain,
+          score_obtainable: subjects.length * 100,
+          average: (scoreObtain / subjects.length).toFixed(2),
+          present: num(req.body.present),
+          absent: num(req.body.absent),
+          tReport: text(req.body.tReport),
+          Treport: text(req.body.Treport),
+          nextTerm: text(req.body.nextTerm),
+          promote: text(req.body.promote),
+          fees: text(req.body.fees),
+        },
+      },
+      { new: true, runValidators: true }
+    );
+
+    if (!updated) return res.status(404).json({ message: "Result not found for this student" });
+
+    res.status(200).json({ message: "Result updated" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
 module.exports = router;

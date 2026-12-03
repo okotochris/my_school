@@ -4,11 +4,13 @@ const profile = new mongoose.Schema({
     schoolName:{
         type: String,
         require: true,
+        trim: true,
         unique: true
     },
     schoolEmail:{
         type: String,
         require: true,
+        trim: true,
         unique: true
     },
     fees:{
@@ -18,6 +20,7 @@ const profile = new mongoose.Schema({
     address:{
         type: String,
         require: true,
+        trim: true
     },
     image:{
         logo:String,
