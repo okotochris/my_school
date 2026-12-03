@@ -4,7 +4,7 @@ const profile = new mongoose.Schema({
     schoolName:{
         type: String,
         require: true,
-        trim: true,
+        
         unique: true
     },
     schoolEmail:{

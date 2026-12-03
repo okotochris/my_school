@@ -159,33 +159,7 @@ app.get("/schoolname", (req, res) => {
   res.json(school);
 });
 
-//GETING RESULT FROM DATABASE
-app.get("/student-result", async (req, res) => {
-  const { studentId, term, sClass } = req.query;
-  let school = req.session.school;
-  let result = {};
-  studentClass = sClass.split(" ");
-  school = req.session.school;
-  try {
-    if (studentClass[0] == "BASIC") {
-      result = await PBlog.findOne({ studentId, term, class: sClass });
-    } else if (studentClass[0] == "SS") {
-      result = await SBlog.findOne({ studentId, term, class: sClass });
-    } else if (studentClass[0] == "JSS") {
-      result = await Blog.findOne({ studentId, term, class: sClass });
-    } else {
-      result = await nuseryBlog.findOne({ studentId, term, class: sClass });
-    }
-    if (result) {
-      res.status(200).json(result);
-    } else {
-      res.status(404).json("result not found");
-    }
-  } catch (err) {
-    res.status(500).json("server error");
-    console.log(err);
-  }
-});
+
 
 
 
