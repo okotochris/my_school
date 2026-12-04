@@ -113,7 +113,7 @@
       if (input.value.trim() !== value) return; // user kept typing, ignore old answer
       if (exists) {
         taken[inputField] = true;
-        error.innerHTML = `${label} "${value}" is already registered. <a href="/login" style="color: blue; text-decoration: underline;">Login instead</a>.`;
+        error.innerHTML = `${label} "${value}" is already registered. <a href="/admin-login" style="color: blue; text-decoration: underline;">Login instead</a>.`;
       }
     } catch (err) {
       console.error(err); // the server checks again on submit, so don't block the user

@@ -184,9 +184,7 @@ router.get('/view-student-result', async (req, res) => {
         .sort({ fullname: 1 })
         .lean();
 
-      if (!results.length) {
-        return res.status(404).send('No results found for the selected criteria.');
-      }
+     
 
       return res.render(resultTemplate, {
         results,
