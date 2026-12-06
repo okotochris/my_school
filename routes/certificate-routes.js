@@ -47,6 +47,8 @@ process.on('SIGTERM', async () => { await closeBrowser(); process.exit(0); });
    Helpers
 ========================================================= */
 
+const VALID_TEMPLATE = /^template-[1-5]$/;      // template-1 ... template-5
+
 function renderView(app, view, data) {
     return new Promise((resolve, reject) => {
         app.render(view, data, (error, html) => (error ? reject(error) : resolve(html)));
@@ -66,13 +68,18 @@ function classMatcher(className) {
 
 /* =========================================================
    Registers the preview page + PDF download for one certificate type
+
+   `classes` is a list in order of preference. The first class that has
+   students is used; the next one is only tried when the one before it is empty.
+   The wording on the certificate (three years / six years) does not change
+   when the fallback class is used.
 ========================================================= */
 
 function registerCertificateRoutes(router, config) {
     const {
         pagePath,         // preview page URL
         downloadPath,     // PDF download URL
-        className,        // value stored in student.class
+        classes,          // e.g. [{ name: 'NURSERY 3' }, { name: 'NURSERY 2' }]
         viewFolder,       // folder inside /views
         templateField,    // field on the school profile that stores the chosen template
         defaultTemplate,  // used when the school has not chosen one
@@ -80,26 +87,41 @@ function registerCertificateRoutes(router, config) {
         fileSuffix        // used in the downloaded file name
     } = config;
 
-    async function loadData(schoolName) {
+    // Finds the students of the first class that is not empty
+    async function findStudents(schoolName) {
+        for (const item of classes) {
+            const students = await StudentProfile.find({
+                schoolName,
+                class: classMatcher(item.name)
+            }).sort({ fullname: 1 }).lean();
+
+            if (students.length > 0) {
+                return { students, className: item.name };
+            }
+        }
+
+        // Nothing found in any of them
+        return { students: [], className: classes[0].name };
+    }
+
+    // requestedTemplate comes from ?template=template-3 (Preview button), and is only
+    // used when it is one of the five real templates
+    async function loadData(schoolName, requestedTemplate) {
         const school = await SchoolProfile.findOne({ schoolName }).lean();
         if (!school) return null;
 
-        const students = await StudentProfile.find({
-            schoolName,
-            class: classMatcher(className)
-        }).sort({ fullname: 1 }).lean();
+        const found = await findStudents(schoolName);
 
-        return {
-            school,
-            students,
-            template: school[templateField] || defaultTemplate
-        };
+        const saved = VALID_TEMPLATE.test(school[templateField]) ? school[templateField] : defaultTemplate;
+        const template = VALID_TEMPLATE.test(requestedTemplate) ? requestedTemplate : saved;
+
+        return { school, template, requested: VALID_TEMPLATE.test(requestedTemplate), ...found };
     }
 
     // ---------- Preview page (with Print + Download PDF buttons) ----------
     router.get(pagePath, isAuthenticated, async (req, res) => {
         try {
-            const data = await loadData(req.session.school);
+            const data = await loadData(req.session.school, req.query.template);
             if (!data) {
                 return res.status(404).send('School profile not found');
             }
@@ -107,8 +129,10 @@ function registerCertificateRoutes(router, config) {
             res.render(`${viewFolder}/${data.template}`, {
                 school: data.school,
                 students: data.students,
+                className: data.className,
                 title: pageTitle,
-                downloadUrl: downloadPath
+                // keep the previewed template on the PDF download too
+                downloadUrl: data.requested ? `${downloadPath}?template=${data.template}` : downloadPath
             });
         } catch (error) {
             console.error(`Error loading ${pageTitle}:`, error);
@@ -121,19 +145,21 @@ function registerCertificateRoutes(router, config) {
         let page;
 
         try {
-            const data = await loadData(req.session.school);
+            const data = await loadData(req.session.school, req.query.template);
 
             if (!data) {
                 return res.status(404).json({ message: 'School profile not found.' });
             }
             if (data.students.length === 0) {
-                return res.status(404).json({ message: `No ${className} students found.` });
+                const names = classes.map(item => item.name).join(' or ');
+                return res.status(404).json({ message: `No ${names} students found.` });
             }
 
             // forPdf: true hides the toolbar/buttons in the template
             const html = await renderView(req.app, `${viewFolder}/${data.template}`, {
                 school: data.school,
                 students: data.students,
+                className: data.className,
                 title: pageTitle,
                 forPdf: true
             });
@@ -172,7 +198,17 @@ function registerCertificateRoutes(router, config) {
     });
 }
 
-//SAVE TEMPLATE 
+
+/* =========================================================
+   SAVE TEMPLATE  (PATCH /admin/save-template)
+   Body: { type: 'nursery' | 'basic' | 'jss', templateName: 'template-3' }
+========================================================= */
+
+const TEMPLATE_FIELDS = {
+    nursery: 'nurseryCertificateTemplate',
+    basic: 'basicCertificateTemplate',
+    jss: 'jssCertificateTemplate'
+};
 
 router.patch('/admin/save-template', isAuthenticated, async (req, res) => {
     try {
@@ -183,21 +219,25 @@ router.patch('/admin/save-template', isAuthenticated, async (req, res) => {
             return res.status(400).json({ message: 'School information is missing.' });
         }
 
-        const school = await SchoolProfile.findOne({ schoolName });
-
-        if (!school) {
-            return res.status(404).json({ message: 'School profile not found.' });
-        }
-
-        if (type === 'nursery') {
-            school.nurseryCertificateTemplate = templateName;
-        } else if (type === 'basic') {
-            school.basicCertificateTemplate = templateName;
-        } else {
+        const field = TEMPLATE_FIELDS[type];
+        if (!field) {
             return res.status(400).json({ message: 'Invalid certificate type.' });
         }
 
-        await school.save();
+        // The template name is used to build a view path, so only the five real names are allowed
+        if (!VALID_TEMPLATE.test(templateName)) {
+            return res.status(400).json({ message: 'Invalid template.' });
+        }
+
+        const result = await SchoolProfile.updateOne(
+            { schoolName },
+            { $set: { [field]: templateName } }
+        );
+
+        if (result.matchedCount === 0) {
+            return res.status(404).json({ message: 'School profile not found.' });
+        }
+
         res.json({ message: 'Template updated successfully.' });
     } catch (error) {
         console.error('Error saving template:', error);
@@ -205,15 +245,20 @@ router.patch('/admin/save-template', isAuthenticated, async (req, res) => {
     }
 });
 
+
 /* =========================================================
    Certificate types
 ========================================================= */
 
-// NURSERY 3  ->  views/nurseryCertificateTemplates/template-N.ejs
+// NURSERY 3 first, NURSERY 2 only if there are no NURSERY 3 students
+//   -> views/nurseryCertificateTemplates/template-N.ejs
 registerCertificateRoutes(router, {
     pagePath: '/admin/nursery-certificate',
     downloadPath: '/admin/nursery-certificate/download',
-    className: 'NURSERY 3',
+    classes: [
+        { name: 'NURSERY 3' },
+        { name: 'NURSERY 2' }
+    ],
     viewFolder: 'nurseryCertificateTemplates',
     templateField: 'nurseryCertificateTemplate',
     defaultTemplate: 'template-2',
@@ -221,16 +266,36 @@ registerCertificateRoutes(router, {
     fileSuffix: 'nursery-certificates'
 });
 
-// BASIC 6    ->  views/basicCertificateTemplates/template-N.ejs
+// BASIC 6 first, BASIC 5 only if there are no BASIC 6 students
+//   -> views/basicCertificateTemplates/template-N.ejs
 registerCertificateRoutes(router, {
     pagePath: '/admin/basic-certificate',
     downloadPath: '/admin/basic6-certificate/download',
-    className: 'BASIC 6',
+    classes: [
+        { name: 'BASIC 6' },
+        { name: 'BASIC 5' }
+    ],
     viewFolder: 'basicCertificateTemplates',
     templateField: 'basicCertificateTemplate',
     defaultTemplate: 'template-4',
-    pageTitle: 'Basic 6 Certificate',
-    fileSuffix: 'basic6-certificates'
+    pageTitle: 'Basic Certificate',
+    fileSuffix: 'basic-certificates'
+});
+
+// JSS 3 first, JSS 2 only if there are no JSS 3 students
+//   -> views/jssCertificateTemplates/template-N.ejs
+registerCertificateRoutes(router, {
+    pagePath: '/admin/jss-certificate',
+    downloadPath: '/admin/jss-certificate/download',
+    classes: [
+        { name: 'JSS 3' },
+        { name: 'JSS 2' }
+    ],
+    viewFolder: 'jssCertificateTemplates',
+    templateField: 'jssCertificateTemplate',
+    defaultTemplate: 'template-1',
+    pageTitle: 'JSS Certificate',
+    fileSuffix: 'jss-certificates'
 });
 
 
