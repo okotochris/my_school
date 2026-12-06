@@ -34,6 +34,14 @@ const profile = new mongoose.Schema({
         type:String,
         default:'template-1'
     },
+    nurseryCertificateTemplate:{
+        type:String,
+        default:'template-3'
+    },
+    basicCertificateTemplate:{
+        type:String,
+        default:'template-3'
+    },
     headTeacher:{
         name:String,
         signature:String,

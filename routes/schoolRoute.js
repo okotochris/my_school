@@ -993,4 +993,23 @@ router.get("/student-result", async (req, res) => {
     console.log(err);
   }
 });
+
+router.get('/admin/certification', isAuthenticated, async (req, res) => {
+  try {
+    const schoolName = req.session.school;
+    const school = await SchoolProfile.findOne({ schoolName }).lean();
+    if (!school) return res.status(404).send('School profile not found');
+
+    const fees = await schoolFees(schoolName);
+    const role = req.session.role;
+
+    const basictTemplate = school.basicCertificateTemplate || 'template-4';
+    const nurseryTemplate = school.nurseryCertificateTemplate || 'template-2';
+
+    res.render('certification', { school: schoolName, basictTemplate, nurseryTemplate, fees, role, title: 'Certification' });
+  } catch (err) {
+    console.log(err);
+    res.status(500).send('Server error');
+  }
+});
 module.exports = router;

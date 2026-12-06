@@ -1,0 +1,430 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nursery Graduation Certificate</title>
+
+<style>
+@page {
+    size: A4 landscape;
+    margin: 0;
+}
+
+:root {
+    --green: #075b3b;
+    --gold: #c99b36;
+    --cream: #fffdf5;
+    --dark: #24352d;
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+body {
+    margin: 0;
+    background: #e5e7eb;
+    font-family: Georgia, "Times New Roman", serif;
+    color: var(--dark);
+}
+
+.toolbar {
+    padding: 15px;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    background: white;
+    font-family: Arial, sans-serif;
+}
+
+.toolbar button {
+    padding: 10px 20px;
+    border: none;
+    background: var(--green);
+    color: white;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.certificate {
+    width: 297mm;
+    height: 210mm;
+    padding: 10mm;
+    margin: 15px auto;
+    background: var(--cream);
+    page-break-after: always;
+    break-after: page;
+}
+
+.certificate:last-child {
+    page-break-after: auto;
+    break-after: auto;
+}
+
+.frame {
+    height: 100%;
+    border: 3px solid var(--green);
+    outline: 1px solid var(--gold);
+    outline-offset: -7px;
+    padding: 8mm;
+    position: relative;
+}
+
+.content {
+    height: 100%;
+    border: 1px solid var(--gold);
+    padding: 5mm 12mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.watermark {
+    position: absolute;
+    width: 100mm;
+    height: 100mm;
+    object-fit: contain;
+    opacity: .035;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8mm;
+    width: 100%;
+}
+
+.logo {
+    width: 23mm;
+    height: 23mm;
+    object-fit: contain;
+}
+
+.school-name {
+    font-size: 8mm;
+    color: var(--green);
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: .5mm;
+}
+
+.school-address {
+    margin: 2mm 0 0;
+    font-size: 3.5mm;
+    color: #666;
+}
+
+.divider {
+    width: 75%;
+    height: 1px;
+    background: var(--gold);
+    margin: 4mm auto;
+}
+
+.small-heading {
+    font-family: Arial, sans-serif;
+    color: var(--gold);
+    font-size: 4mm;
+    letter-spacing: 2mm;
+    font-weight: bold;
+    margin: 2mm 0;
+}
+
+.title {
+    color: var(--green);
+    font-size: 15mm;
+    margin: 0;
+    font-weight: bold;
+}
+
+.subtitle {
+    color: var(--gold);
+    font-size: 5mm;
+    font-style: italic;
+    margin: 1mm 0;
+}
+
+.certify {
+    font-size: 4.5mm;
+    margin: 4mm 0 2mm;
+}
+
+.student-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8mm;
+}
+
+.passport {
+    width: 23mm;
+    height: 27mm;
+    border: 1px solid var(--gold);
+    padding: 1mm;
+    object-fit: cover;
+}
+
+.student-name {
+    font-size: 12mm;
+    color: var(--green);
+    border-bottom: 1px solid var(--gold);
+    padding: 0 12mm 2mm;
+    margin: 0;
+    text-transform: uppercase;
+    min-width: 120mm;
+}
+
+.statement {
+    max-width: 215mm;
+    font-size: 4.5mm;
+    line-height: 1.6;
+    margin: 5mm auto 0;
+}
+
+.statement strong {
+    color: var(--green);
+}
+
+.session {
+    margin-top: 3mm;
+    padding: 2mm 8mm;
+    background: #edf4ee;
+    color: var(--green);
+    font-family: Arial, sans-serif;
+    font-size: 3.5mm;
+    font-weight: bold;
+}
+
+.footer {
+    width: 100%;
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0 5mm;
+}
+
+.sign-block {
+    width: 60mm;
+    text-align: center;
+}
+
+.sign-space {
+    height: 15mm;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+.sign-space img {
+    max-width: 45mm;
+    max-height: 14mm;
+    object-fit: contain;
+}
+
+.sign-line {
+    border-top: 1px solid var(--dark);
+    padding-top: 2mm;
+    font-size: 3.5mm;
+}
+
+.sign-line strong {
+    display: block;
+    color: var(--green);
+    font-size: 4mm;
+}
+
+.seal {
+    width: 28mm;
+    height: 28mm;
+}
+
+.motto {
+    font-size: 3mm;
+    font-style: italic;
+    color: var(--green);
+    margin-top: 1mm;
+}
+
+@media print {
+    body {
+        background: white;
+    }
+
+    .toolbar {
+        display: none;
+    }
+
+    .certificate {
+        margin: 0;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<%
+const students = Array.isArray(locals.students) ? locals.students : [];
+const logo = school.image?.logo || '';
+const headName = school.headTeacher?.name || '';
+const headSignature = school.headTeacher?.signature || '';
+const issueDate = new Date().toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+});
+%>
+
+<% if (!locals.forPdf) { %>
+<div class="toolbar">
+    <span><%= students.length %> certificate(s)</span>
+    <button onclick="window.print()">Print Certificates</button>
+</div>
+<% } %>
+
+<% students.forEach((student, idx) => { %>
+
+<section class="certificate">
+    <div class="frame">
+        <div class="content">
+
+            <% if (logo) { %>
+                <img src="<%= logo %>" class="watermark" alt="">
+            <% } %>
+
+            <div class="header">
+                <% if (logo) { %>
+                    <img src="<%= logo %>" class="logo" alt="School logo">
+                <% } %>
+
+                <div>
+                    <h1 class="school-name"><%= school.schoolName %></h1>
+                    <p class="school-address">
+                        <%= school.address || '' %>
+                        <% if (school.state) { %>, <%= school.state %> State<% } %>
+                    </p>
+                </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <p class="small-heading">PROUDLY PRESENTS</p>
+
+            <h2 class="title">Certificate of Graduation</h2>
+            <p class="subtitle">Nursery School</p>
+
+            <p class="certify">This certificate is proudly awarded to</p>
+
+            <div class="student-area">
+
+                <% if (student.passport) { %>
+                    <img src="<%= student.passport %>" class="passport" alt="">
+                <% } %>
+
+                <h3 class="student-name">
+                    <%= student.fullname %>
+                </h3>
+
+            </div>
+
+            <p class="statement">
+                In recognition of successfully completing the
+                <strong>Nursery School Programme</strong>
+                and demonstrating readiness to proceed to the
+                next stage of basic education.
+                We celebrate this achievement and wish you
+                excellence and success as you begin your journey
+                into <strong>Primary School</strong>.
+            </p>
+
+            <% if (student.schoolsession) { %>
+                <div class="session">
+                    ACADEMIC SESSION: <%= student.schoolsession %>
+                </div>
+            <% } %>
+
+            <div class="footer">
+
+                <div class="sign-block">
+                    <div class="sign-space">
+                        <%= issueDate %>
+                    </div>
+                    <div class="sign-line">Date of Award</div>
+                </div>
+
+                <div class="sign-block">
+
+                    <svg class="seal" viewBox="0 0 200 200"
+                         xmlns="http://www.w3.org/2000/svg">
+
+                        <circle cx="100" cy="100" r="90"
+                                fill="#075b3b"/>
+
+                        <circle cx="100" cy="100" r="78"
+                                fill="none" stroke="#d5a62e"
+                                stroke-width="4"/>
+
+                        <circle cx="100" cy="100" r="55"
+                                fill="none" stroke="white"
+                                stroke-width="2"/>
+
+                        <text x="100" y="90" text-anchor="middle"
+                              fill="white" font-size="17"
+                              font-weight="bold">GRADUATED</text>
+
+                        <text x="100" y="116" text-anchor="middle"
+                              fill="#f3d98e" font-size="13">
+                            NURSERY
+                        </text>
+
+                        <path d="M100 125 L106 139 L121 140
+                                 L110 150 L113 165 L100 157
+                                 L87 165 L90 150 L79 140
+                                 L94 139 Z"
+                              fill="#d5a62e"/>
+                    </svg>
+
+                    <% if (school.motto) { %>
+                        <p class="motto">"<%= school.motto %>"</p>
+                    <% } %>
+
+                </div>
+
+                <div class="sign-block">
+                    <div class="sign-space">
+                        <% if (headSignature) { %>
+                            <img src="<%= headSignature %>" alt="Signature">
+                        <% } %>
+                    </div>
+
+                    <div class="sign-line">
+                        <% if (headName) { %>
+                            <strong><%= headName %></strong>
+                        <% } %>
+                        Head Teacher / Head of School
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<% }) %>
+
+</body>
+</html>

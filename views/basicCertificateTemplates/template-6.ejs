@@ -1,0 +1,524 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leaving Certificate - <%= school.schoolName %></title>
+
+<style>
+@page {
+    size: A4 portrait;
+    margin: 0;
+}
+
+:root {
+    --green: #075b3b;
+    --gold: #c69a36;
+    --ink: #26352d;
+    --muted: #64736b;
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background: #e8eeea;
+    color: var(--ink);
+    font-family: "Times New Roman", Georgia, serif;
+}
+
+.toolbar {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    padding: 15px;
+    background: white;
+    font-family: Arial, sans-serif;
+}
+
+.toolbar button {
+    background: var(--green);
+    color: white;
+    border: 0;
+    border-radius: 5px;
+    padding: 10px 20px;
+    cursor: pointer;
+}
+
+.certificate {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 15px auto;
+    padding: 12mm;
+    background: #fffef9;
+    box-shadow: 0 4px 20px #0002;
+}
+
+.outer-frame {
+    min-height: 273mm;
+    border: 3px solid var(--green);
+    padding: 7mm;
+    outline: 1px solid var(--gold);
+    outline-offset: -6px;
+}
+
+.inner-frame {
+    min-height: 257mm;
+    border: 1px solid var(--gold);
+    padding: 8mm 12mm;
+    position: relative;
+    overflow: hidden;
+}
+
+.watermark {
+    position: absolute;
+    width: 115mm;
+    height: 115mm;
+    object-fit: contain;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    opacity: .035;
+    pointer-events: none;
+}
+
+.content {
+    position: relative;
+    z-index: 1;
+}
+
+.school-header {
+    text-align: center;
+}
+
+.logo {
+    width: 25mm;
+    height: 25mm;
+    object-fit: contain;
+}
+
+.school-name {
+    font-size: 8mm;
+    color: var(--green);
+    font-weight: bold;
+    text-transform: uppercase;
+    margin: 3mm 0 1mm;
+    letter-spacing: .3mm;
+}
+
+.school-address {
+    font-size: 3.5mm;
+    color: var(--muted);
+    margin: 0;
+}
+
+.school-contact {
+    font-size: 3mm;
+    color: var(--muted);
+    margin-top: 1.5mm;
+}
+
+.header-rule {
+    height: 1px;
+    background: var(--gold);
+    margin: 5mm 0;
+}
+
+.document-label {
+    text-align: center;
+    font-family: Arial, sans-serif;
+    color: var(--gold);
+    font-weight: bold;
+    letter-spacing: 2mm;
+    font-size: 3.5mm;
+}
+
+.title {
+    text-align: center;
+    color: var(--green);
+    font-size: 12mm;
+    margin: 2mm 0;
+    text-transform: uppercase;
+}
+
+.subtitle {
+    text-align: center;
+    font-size: 4mm;
+    color: var(--muted);
+    font-style: italic;
+    margin: 0 0 7mm;
+}
+
+.student-info {
+    display: flex;
+    align-items: flex-start;
+    gap: 7mm;
+    margin-bottom: 6mm;
+}
+
+.student-details {
+    flex: 1;
+}
+
+.student-details p {
+    font-size: 4mm;
+    margin: 0 0 4mm;
+    border-bottom: 1px dotted #999;
+    padding-bottom: 2mm;
+}
+
+.student-details strong {
+    color: var(--green);
+}
+
+.passport {
+    width: 30mm;
+    height: 36mm;
+    object-fit: cover;
+    border: 1px solid var(--gold);
+    padding: 1mm;
+}
+
+.section-heading {
+    background: #edf4ee;
+    color: var(--green);
+    padding: 2.5mm 3mm;
+    font-family: Arial, sans-serif;
+    font-size: 3.5mm;
+    font-weight: bold;
+    margin: 5mm 0 3mm;
+    border-left: 3px solid var(--gold);
+}
+
+.body-text {
+    font-size: 4mm;
+    line-height: 1.8;
+    text-align: justify;
+    margin: 0;
+}
+
+.details-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 3.8mm;
+}
+
+.details-table td {
+    padding: 2.5mm;
+    border: 1px solid #dce4dd;
+}
+
+.details-table td:first-child {
+    width: 40%;
+    font-weight: bold;
+    color: var(--green);
+    background: #f5f8f4;
+}
+
+.footer {
+    margin-top: 12mm;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 8mm;
+}
+
+.signature-block {
+    width: 65mm;
+    text-align: center;
+}
+
+.signature-space {
+    height: 17mm;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+.signature-space img {
+    max-width: 50mm;
+    max-height: 15mm;
+    object-fit: contain;
+}
+
+.signature-line {
+    border-top: 1px solid var(--ink);
+    padding-top: 2mm;
+    font-size: 3.5mm;
+}
+
+.signature-line strong {
+    display: block;
+    color: var(--green);
+    margin-bottom: 1mm;
+}
+
+.seal {
+    width: 27mm;
+    height: 27mm;
+}
+
+.issue-date {
+    font-size: 3.5mm;
+    margin-top: 5mm;
+    text-align: left;
+}
+
+.motto {
+    text-align: center;
+    color: var(--green);
+    font-style: italic;
+    font-size: 3mm;
+    margin-top: 2mm;
+}
+
+@media print {
+    body {
+        background: white;
+    }
+
+    .toolbar {
+        display: none;
+    }
+
+    .certificate {
+        margin: 0;
+        box-shadow: none;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<%
+const students = Array.isArray(locals.students) ? locals.students : [];
+const logo = school.image?.logo || '';
+const headName = school.headTeacher?.name || '';
+const headSignature = school.headTeacher?.signature || '';
+const issueDate = new Date().toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+});
+%>
+
+<% if (!locals.forPdf) { %>
+<div class="toolbar">
+    <span><%= students.length %> document(s) ready</span>
+    <button onclick="window.print()">Print</button>
+</div>
+<% } %>
+
+<% students.forEach((student, idx) => { %>
+
+<section class="certificate">
+<div class="outer-frame">
+<div class="inner-frame">
+
+<% if (logo) { %>
+<img src="<%= logo %>" class="watermark" alt="">
+<% } %>
+
+<div class="content">
+
+    <div class="school-header">
+
+        <% if (logo) { %>
+            <img src="<%= logo %>" class="logo" alt="School logo">
+        <% } %>
+
+        <h1 class="school-name">
+            <%= school.schoolName %>
+        </h1>
+
+        <p class="school-address">
+            <%= school.address || '' %>
+            <% if (school.state) { %>, <%= school.state %> State<% } %>
+        </p>
+
+        <p class="school-contact">
+            <% if (school.phone) { %>
+                Tel: <%= school.phone %>
+            <% } %>
+        </p>
+
+    </div>
+
+    <div class="header-rule"></div>
+
+    <p class="document-label">OFFICIAL SCHOOL DOCUMENT</p>
+
+    <h2 class="title">Testimonial</h2>
+
+    <p class="subtitle">
+        Leaving Certificate
+    </p>
+
+    <div class="student-info">
+
+        <div class="student-details">
+
+            <p>
+                <strong>Student's Full Name:</strong>
+                <%= student.fullname %>
+            </p>
+
+            <p>
+                <strong>Admission / Student ID:</strong>
+                <%= student.studentId || '________________' %>
+            </p>
+
+            <p>
+                <strong>Class Last Attended:</strong>
+                <%= student.studentClass || student.lastClass || '________________' %>
+            </p>
+
+            <p>
+                <strong>Academic Session:</strong>
+                <%= student.schoolsession || '________________' %>
+            </p>
+
+        </div>
+
+        <% if (student.passport) { %>
+            <img src="<%= student.passport %>" class="passport" alt="Student photograph">
+        <% } %>
+
+    </div>
+
+    <div class="section-heading">
+        TO WHOM IT MAY CONCERN
+    </div>
+
+    <p class="body-text">
+        This is to certify that
+        <strong><%= student.fullname %></strong>
+        was a bonafide student of
+        <strong><%= school.schoolName %></strong>.
+        The student was admitted into our institution and
+        attended classes during the period of enrolment
+        at this school.
+    </p>
+
+    <div class="section-heading">
+        CHARACTER AND CONDUCT
+    </div>
+
+    <p class="body-text">
+        During the period of study in this institution,
+        the student demonstrated acceptable behaviour
+        and maintained a cordial relationship with teachers
+        and fellow students. The student was generally
+        respectful and participated in school activities.
+    </p>
+
+    <div class="section-heading">
+        ACADEMIC AND PERSONAL DEVELOPMENT
+    </div>
+
+    <p class="body-text">
+        The student participated in the school's academic
+        programme and other learning activities. We appreciate
+        the student's contribution to our school community
+        and wish them success in future educational pursuits.
+    </p>
+
+    <div class="section-heading">
+        CERTIFICATION
+    </div>
+
+    <p class="body-text">
+        This testimonial is issued upon request as an official
+        record of the student's attendance and conduct in our
+        institution. We wish the student every success in
+        future academic and personal endeavours.
+    </p>
+
+    <div class="footer">
+
+        <div class="signature-block">
+
+            <div class="signature-space">
+                <%= issueDate %>
+            </div>
+
+            <div class="signature-line">
+                Date of Issue
+            </div>
+
+        </div>
+
+        <div style="text-align:center;">
+
+            <svg class="seal" viewBox="0 0 200 200"
+                 xmlns="http://www.w3.org/2000/svg">
+
+                <circle cx="100" cy="100" r="92" fill="#075b3b"/>
+
+                <circle cx="100" cy="100" r="78"
+                        fill="none" stroke="#d5a62e" stroke-width="4"/>
+
+                <circle cx="100" cy="100" r="55"
+                        fill="none" stroke="white" stroke-width="2"/>
+
+                <text x="100" y="91" fill="white"
+                      text-anchor="middle" font-size="17"
+                      font-weight="bold">OFFICIAL</text>
+
+                <text x="100" y="113" fill="#f3d98e"
+                      text-anchor="middle" font-size="15">
+                    SEAL
+                </text>
+
+                <polygon points="100,122 106,135 120,136
+                                 110,146 113,160 100,153
+                                 87,160 90,146 80,136 94,135"
+                         fill="#d5a62e"/>
+            </svg>
+
+            <% if (school.motto) { %>
+                <p class="motto">
+                    "<%= school.motto %>"
+                </p>
+            <% } %>
+
+        </div>
+
+        <div class="signature-block">
+
+            <div class="signature-space">
+                <% if (headSignature) { %>
+                    <img src="<%= headSignature %>" alt="Head teacher signature">
+                <% } %>
+            </div>
+
+            <div class="signature-line">
+
+                <% if (headName) { %>
+                    <strong><%= headName %></strong>
+                <% } %>
+
+                Head Teacher / Principal
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+</div>
+</div>
+</section>
+
+<% }) %>
+
+</body>
+</html>

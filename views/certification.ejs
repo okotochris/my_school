@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificates - MySchoolResult</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/styles/global.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1e3a8a',
+                        secondary: '#2563eb'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-slate-100 min-h-screen">
+    <%- include("./partials/header.ejs") %>
+
+    <%
+        /* ------------------------------------------------------------------
+           Values sent by the server.
+           (`basictTemplate` is read as you named it; `basicTemplate` also works.)
+        ------------------------------------------------------------------ */
+        const validIds = ['template-1', 'template-2', 'template-3', 'template-4', 'template-5'];
+        const pick = (value, fallback) => (validIds.includes(value) ? value : fallback);
+
+        // Anything that is not template-1 ... template-5 (for example 'default-basic')
+        // falls back to the same defaults your certificate routes use.
+        const defaults = {
+            nursery: pick(locals.nurseryTemplate, 'template-2'),
+            basic: pick(locals.basictTemplate || locals.basicTemplate, 'template-4')
+        };
+
+        /* The five certificate designs */
+        const templates = [
+            { id: 'template-1', name: 'Navy & Gold',    tag: 'Classic',      main: '#1e3a8a', accent: '#b8892b', note: 'Framed border with gold corners' },
+            { id: 'template-2', name: 'Emerald Banner', tag: 'Classic',      main: '#14532d', accent: '#b8892b', note: 'Green header band' },
+            { id: 'template-3', name: 'Teal Dashed',    tag: 'Modern',       main: '#0f4c5c', accent: '#b8892b', note: 'Dashed gold line, diamond corners' },
+            { id: 'template-4', name: 'Royal Purple',   tag: 'Thick border', main: '#4c1d95', accent: '#c9971c', note: 'Wide dotted border' },
+            { id: 'template-5', name: 'Black & Gold',   tag: 'Thick border', main: '#1f2933', accent: '#c9971c', note: 'Wide checkerboard border' }
+        ];
+
+        /* ---------- Small helpers that draw the miniature previews ---------- */
+        const corners = (color, size, offset) => ['top:O;left:O', 'top:O;right:O', 'bottom:O;left:O', 'bottom:O;right:O']
+            .map(pos => `<div style="position:absolute;${pos.replace(/O/g, offset + 'px')};width:${size}px;height:${size}px;background:${color}"></div>`)
+            .join('');
+
+        const diamonds = (color) => ['top:-4px;left:-4px', 'top:-4px;right:-4px', 'bottom:-4px;left:-4px', 'bottom:-4px;right:-4px']
+            .map(pos => `<div style="position:absolute;${pos};width:8px;height:8px;background:${color};transform:rotate(45deg)"></div>`)
+            .join('');
+
+        const content = (t, top, withHeader) => `
+            <div class="absolute inset-x-0 flex flex-col items-center" style="top:${top}px">
+                ${withHeader ? `
+                <div class="w-4 h-4 rounded-full" style="background:${t.main}"></div>
+                <div class="h-1.5 w-28 mt-1 rounded" style="background:${t.main}"></div>
+                <div class="h-[3px] w-16 mt-1 rounded bg-slate-300"></div>` : ''}
+                <div class="h-2 w-24 ${withHeader ? 'mt-2' : ''} rounded" style="background:${t.accent};opacity:.8"></div>
+                <div class="h-1.5 w-20 mt-2 rounded" style="background:${t.main}"></div>
+                <div class="h-[3px] w-32 mt-2 rounded bg-slate-300"></div>
+                <div class="h-[3px] w-28 mt-1 rounded bg-slate-300"></div>
+            </div>
+            <div class="absolute inset-x-0 bottom-3 flex justify-between items-end px-8">
+                <div class="h-px w-10 bg-slate-400"></div>
+                <div class="w-5 h-5 rounded-full" style="background:#c0392b"></div>
+                <div class="h-px w-10 bg-slate-400"></div>
+            </div>`;
+
+        const preview = {
+            'template-1': (t) => `
+                <div class="absolute inset-0" style="border:6px solid ${t.main}"></div>
+                <div class="absolute" style="inset:8px;border:1px solid ${t.accent}"></div>
+                ${corners(t.accent, 8, 2)}
+                ${content(t, 16, true)}`,
+
+            'template-2': (t) => `
+                <div class="absolute inset-0" style="border:3px solid ${t.main}"></div>
+                <div class="absolute flex flex-col items-center justify-center" style="top:3px;left:3px;right:3px;height:38px;background:${t.main};border-bottom:3px solid ${t.accent}">
+                    <div class="w-4 h-4 rounded-full bg-white"></div>
+                    <div class="h-1.5 w-28 mt-1 rounded bg-white"></div>
+                </div>
+                ${content(t, 50, false)}`,
+
+            'template-3': (t) => `
+                <div class="absolute inset-0" style="border:6px solid ${t.main}"></div>
+                <div class="absolute" style="inset:9px;border:1px dashed ${t.accent}">${diamonds(t.accent)}</div>
+                ${content(t, 16, true)}`,
+
+            'template-4': (t) => `
+                <div class="absolute inset-0" style="background-color:${t.main};background-image:radial-gradient(circle, ${t.accent} 1px, transparent 1.6px);background-size:7px 7px;border:2px solid ${t.accent}"></div>
+                <div class="absolute" style="inset:14px;background:#fffdf7;border:2px solid ${t.accent}"></div>
+                ${corners(t.accent, 16, 0)}
+                ${corners(t.main, 8, 4)}
+                ${content(t, 24, true)}`,
+
+            'template-5': (t) => `
+                <div class="absolute inset-0" style="background-color:${t.main};background-image:repeating-conic-gradient(${t.accent} 0% 25%, transparent 0% 50%);background-size:8px 8px;border:2px solid ${t.accent}"></div>
+                <div class="absolute" style="inset:14px;background:#fffdf7;border:2px solid ${t.accent}"></div>
+                ${corners(t.accent, 16, 0)}
+                ${corners(t.main, 8, 4)}
+                ${content(t, 24, true)}`
+        };
+
+        const nameOf = (id) => (templates.find(t => t.id === id) || { name: id }).name;
+    %>
+
+    <div class="flex">
+    <%- include("./partials/navigation.ejs") %>
+
+    <div class="flex-1 min-w-0">
+        <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+            <!-- Heading -->
+            <div class="text-center max-w-2xl mx-auto mb-8">
+                <span class="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold mb-3">
+                    Certificates
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">Print Certificates</h2>
+                <p class="mt-2 text-sm sm:text-base text-slate-500">
+                    Print the Nursery or Basic certificates, and choose which design each one uses by default.
+                </p>
+            </div>
+
+
+            <!-- ========== PRINT CARDS ========== -->
+            <section class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+
+                <% [
+                    { key: 'nursery', title: 'Nursery Certificate', sub: 'Nursery 3 graduates', icon: 'bg-amber-50 text-amber-600' },
+                    { key: 'basic',   title: 'Basic Certificate',   sub: 'Basic 6 graduates',   icon: 'bg-blue-50 text-blue-600' }
+                ].forEach(card => { %>
+
+                <div class="bg-white border border-slate-200 rounded-2xl p-5 hover:shadow-lg transition">
+
+                    <div class="flex items-start gap-4">
+
+                        <div class="w-12 h-12 rounded-xl <%= card.icon %> flex items-center justify-center shrink-0">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                      d="M12 14l9-5-9-5-9 5 9 5zm0 0v6m-5-3.5v-3.2L12 16l5-2.7v3.2c0 1.1-2.2 2.5-5 2.5s-5-1.4-5-2.5z"/>
+                            </svg>
+                        </div>
+
+                        <div class="min-w-0">
+                            <h3 class="font-bold text-slate-900 text-lg"><%= card.title %></h3>
+                            <p class="text-xs text-slate-500"><%= card.sub %></p>
+                            <p class="text-xs text-slate-500 mt-2">
+                                Template:
+                                <span class="font-semibold text-slate-800" data-current-name="<%= card.key %>"><%= nameOf(defaults[card.key]) %></span>
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <div class="flex gap-2 mt-5">
+                        <button type="button" onclick="openCertificate('<%= card.key %>', true)"
+                            class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                            </svg>
+                            Print  or Download
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <% }) %>
+
+            </section>
+
+
+            <!-- ========== DEFAULT TEMPLATE PICKER ========== -->
+            <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Default Template</h3>
+                        <p class="text-sm text-slate-500">
+                            Pick the design used when this certificate is printed.
+                        </p>
+                    </div>
+
+                    <!-- Nursery / Basic switch -->
+                    <div class="inline-flex p-1 rounded-xl bg-slate-100 self-start">
+                        <button type="button" data-tab="nursery" onclick="setType('nursery')"
+                            class="tab-btn px-4 py-2 rounded-lg text-sm font-medium">Nursery</button>
+                        <button type="button" data-tab="basic" onclick="setType('basic')"
+                            class="tab-btn px-4 py-2 rounded-lg text-sm font-medium">Basic</button>
+                    </div>
+
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+
+                    <% templates.forEach(t => { %>
+
+                    <div class="template-card rounded-2xl border border-slate-200 overflow-hidden transition" data-id="<%= t.id %>">
+
+                        <div class="bg-slate-100 p-4">
+                            <div class="relative w-full overflow-hidden bg-[#fffdf7] shadow-md rounded-sm" style="aspect-ratio:297/210">
+                                <%- preview[t.id](t) %>
+                            </div>
+                        </div>
+
+                        <div class="p-4">
+
+                            <div class="flex justify-between items-start gap-3">
+                                <div>
+                                    <h4 class="font-bold text-slate-900"><%= t.name %></h4>
+                                    <p class="text-xs text-slate-500 mt-1"><%= t.note %></p>
+                                </div>
+                                <span class="text-[10px] px-2 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold whitespace-nowrap"><%= t.tag %></span>
+                            </div>
+
+                            <div class="flex items-center gap-1.5 mt-3" title="Template colors">
+                                <span class="w-4 h-4 rounded-full ring-1 ring-black/10" style="background:<%= t.main %>"></span>
+                                <span class="w-4 h-4 rounded-full ring-1 ring-black/10" style="background:<%= t.accent %>"></span>
+                                <span class="w-4 h-4 rounded-full bg-[#fffdf7] ring-1 ring-black/20"></span>
+                            </div>
+
+                            <div class="flex gap-2 mt-4">
+                                
+                                <button type="button" onclick="useTemplate('<%= t.id %>', this)"
+                                    class="use-btn flex-1 py-2 rounded-lg text-white text-sm font-medium"
+                                    style="background:<%= t.main %>">Use Template</button>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <% }) %>
+
+                </div>
+            </section>
+
+        </main>
+    </div>
+    </div>
+
+
+    <!-- Toast (used if your layout does not provide showMessagePopup) -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm shadow-xl"></div>
+
+
+<script>
+
+/* =========================
+   SETTINGS  (change URLs here)
+========================= */
+
+const PAGES = {
+    nursery: { url: '/admin/nursery-certificate', label: 'Nursery' },
+    basic:   { url: '/admin/basic-certificate',   label: 'Basic' }
+};
+
+
+
+const TEMPLATE_NAMES = <%- JSON.stringify(Object.fromEntries(templates.map(t => [t.id, t.name]))).replace(/</g, '\\u003c') %>;
+
+// Current default template for each certificate (sent by the server)
+const defaults = <%- JSON.stringify(defaults).replace(/</g, '\\u003c') %>;
+
+let activeType = 'nursery';
+let saving = false;
+
+
+/* =========================
+   MESSAGE
+========================= */
+
+function notify(message) {
+
+    if (typeof showMessagePopup === 'function') {
+        showMessagePopup(message);
+        return;
+    }
+
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.classList.remove('hidden');
+
+    clearTimeout(notify.timer);
+    notify.timer = setTimeout(() => toast.classList.add('hidden'), 3000);
+
+}
+
+
+/* =========================
+   PRINT / OPEN
+========================= */
+
+// print = true  -> opens the certificate and the print dialog appears by itself
+// print = false -> opens the certificate page (it also has the Download PDF button)
+function openCertificate(type, print) {
+
+    const url = PAGES[type].url + (print ? '?print=1' : '');
+    window.open(url, '_blank');
+
+}
+
+// Preview a template for the selected tab without saving it
+function previewTemplate(templateId) {
+
+    window.open(`${PAGES[activeType].url}?template=${encodeURIComponent(templateId)}`, '_blank');
+
+}
+
+
+/* =========================
+   TABS + BADGES
+========================= */
+
+function refresh() {
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+
+        const active = btn.dataset.tab === activeType;
+
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('shadow', active);
+        btn.classList.toggle('text-slate-900', active);
+        btn.classList.toggle('text-slate-500', !active);
+
+    });
+
+    // Template cards: highlight the current default for the active tab
+    document.querySelectorAll('.template-card').forEach(card => {
+
+        const isDefault = card.dataset.id === defaults[activeType];
+        const button = card.querySelector('.use-btn');
+
+        card.classList.toggle('ring-2', isDefault);
+        card.classList.toggle('ring-blue-500', isDefault);
+        card.classList.toggle('border-blue-500', isDefault);
+
+        if (!button.dataset.saving) {
+            button.textContent = isDefault ? 'Current Default' : 'Use Template';
+            button.disabled = isDefault;
+            button.classList.toggle('opacity-60', isDefault);
+            button.classList.toggle('cursor-default', isDefault);
+        }
+
+    });
+
+    // "Template: ..." line on the print cards
+    Object.keys(defaults).forEach(type => {
+
+        const el = document.querySelector(`[data-current-name="${type}"]`);
+        if (el) el.textContent = TEMPLATE_NAMES[defaults[type]] || defaults[type];
+
+    });
+
+}
+
+function setType(type) {
+    activeType = type;
+    refresh();
+}
+
+
+/* =========================
+   USE TEMPLATE (save as default)
+========================= */
+
+async function useTemplate(templateId, button) {
+
+    if (saving) return;
+    saving = true;
+
+    const type = activeType;
+
+    button.dataset.saving = '1';
+    button.disabled = true;
+    button.classList.add('opacity-70', 'cursor-wait');
+    button.textContent = 'Saving...';
+
+    try {
+
+        const response = await fetch('/admin/save-template', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: type, templateName: templateId })
+        });
+
+        if (!response.ok) {
+            notify(`Could not set ${TEMPLATE_NAMES[templateId]} for ${PAGES[type].label} certificates.`);
+            return;
+        }
+
+        defaults[type] = templateId;
+        notify(`${TEMPLATE_NAMES[templateId]} is now the ${PAGES[type].label} certificate template.`);
+
+    } catch (error) {
+
+        console.error('Error saving certificate template:', error);
+        notify('An error occurred while saving the template.');
+
+    } finally {
+
+        saving = false;
+        delete button.dataset.saving;
+        button.classList.remove('opacity-70', 'cursor-wait');
+        refresh();
+
+    }
+
+}
+
+refresh();
+
+</script>
+
+</body>
+</html>

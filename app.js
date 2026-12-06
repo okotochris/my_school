@@ -24,6 +24,7 @@ const paymentRoute = require('./routes/payment.js')
 const resultGuide = require('./routes/resultCheckGuide.js')
 const downloadResult = require('./routes/downloadResult.js')
 const pdfDownloadRoute = require('./routes/pdfDownloadRoute.js')
+const certificateRoutes = require('./routes/certificate-routes.js')
 
 const app = express();
 
@@ -177,6 +178,7 @@ app.use(studentRoute)
 app.use(checkResultRoute)
 app.use(downloadResult)
 app.use(pdfDownloadRoute)
+app.use(certificateRoutes)
 app.use(exam)
 
 app.use((req, res) => {
