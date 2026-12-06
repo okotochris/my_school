@@ -13,6 +13,7 @@
         }
 
         :root {
+            --s: 1;                    /* screen scale, set by the fit script */
             --charcoal: #1f2933;
             --charcoal-dark: #111827;
             --navy: #1f2933;           /* used by the toolbar buttons */
@@ -129,23 +130,38 @@
         }
 
         /* ===== Certificate ===== */
-        .certificate {
+        /* ===== Screen scaling =====
+           .cert-scaler takes the space of the scaled certificate and the
+           certificate inside is shrunk with transform, so the design looks
+           identical on a phone and on a laptop. */
+        .cert-scaler {
             position: relative;
-            width: 297mm;
-            height: 210mm;
+            width: calc(297mm * var(--s));
+            height: calc(210mm * var(--s));
             margin: 16px auto;
-            padding: 4mm;
-            background: var(--cream);
-            box-shadow: 0 6px 24px rgba(0, 0, 0, .18);
             page-break-after: always;
             break-after: page;
-            overflow: hidden;
         }
 
-        .certificate:last-child {
+        .cert-scaler:last-child {
             page-break-after: auto;
             break-after: auto;
         }
+
+        .certificate {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 297mm;
+            height: 210mm;
+            padding: 4mm;
+            background: var(--cream);
+            box-shadow: 0 6px 24px rgba(0, 0, 0, .18);
+            overflow: hidden;
+            transform: scale(var(--s));
+            transform-origin: 0 0;
+        }
+
 
         /* ---------- Layered border ----------
            A  thin gold outer line + a thick charcoal band with a gold checkerboard pattern
@@ -257,7 +273,7 @@
         .school-name {
             position: relative;
             margin: 1.5mm 0 0;
-            font-size: 8mm;
+            font-size: 10mm;
             font-weight: bold;
             letter-spacing: .5mm;
             text-transform: uppercase;
@@ -268,7 +284,7 @@
         .school-address {
             position: relative;
             margin: 0.8mm 0 0;
-            font-size: 3.5mm;
+            font-size: 4.6mm;
             color: var(--muted);
         }
 
@@ -284,7 +300,7 @@
         .title {
             position: relative;
             margin: 2.5mm 0 0;
-            font-size: 12.5mm;
+            font-size: 8mm;
             font-weight: normal;
             font-style: italic;
             color: var(--charcoal-dark);
@@ -332,7 +348,7 @@
             position: relative;
             margin: 3mm 0 0;
             max-width: 200mm;
-            font-size: 4.4mm;
+            font-size: 5.6mm;
             line-height: 1.5;
         }
 
@@ -408,15 +424,45 @@
         @media print {
             html, body { background: #fff; }
             .toolbar { display: none; }
-            .certificate {
+            .cert-scaler {
+                width: 297mm;
+                height: 210mm;
                 margin: 0;
+            }
+
+            .certificate {
+                transform: none;
                 box-shadow: none;
             }
         }
     </style>
     <% if (!locals.forPdf) { %>
+
+    <!-- Fit the certificate to the screen width (phone, tablet, laptop) -->
+    <script>
+        (function () {
+            var CERT_WIDTH_PX = 297 * 96 / 25.4;   // 297mm in CSS pixels
+            var SIDE_SPACE = 16;                   // small gap left and right
+
+            function fit() {
+                var available = document.documentElement.clientWidth - SIDE_SPACE;
+                var scale = Math.min(1, available / CERT_WIDTH_PX);
+                document.documentElement.style.setProperty('--s', scale.toFixed(4));
+            }
+
+            fit();
+            window.addEventListener('resize', fit);
+            window.addEventListener('orientationchange', fit);
+        })();
+    </script>
+
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+
+            // Opened with ?print=1 (from the Certificates page) -> open the print dialog once everything has loaded
+            if (new URLSearchParams(window.location.search).get('print') === '1') {
+                window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 400); });
+            }
 
             const btn = document.getElementById('downloadBtn');
             if (!btn) return;
@@ -552,6 +598,7 @@
 
     <% students.forEach((student, idx) => { %>
 
+    <div class="cert-scaler">
     <section class="certificate">
         <div class="frame-a">
 
@@ -590,12 +637,12 @@
                         <% if (student.passport) { %>
                             <img class="passport" src="<%= student.passport %>" alt="<%= student.fullname %>">
                         <% } %>
-
+                         <div style="height:10px"></div>
                         <div class="student-name"><%= student.fullname %></div>
 
                         <p class="statement">
                             in recognition of having successfully completed <strong>six years</strong> of
-                            Primary Education at the above named school<% if (student.schoolsession) { %> in the <strong><%= student.schoolsession %></strong> academic session<% } %>,
+                            Primary Education at the above named school in the <strong>2025 / 2026</strong> academic session,
                             and having passed the prescribed Tests/Examinations.
                             Given under our hands and seal.
                         </p>
@@ -671,6 +718,7 @@
             </div>
         </div>
     </section>
+    </div>
 
     <% }) %>
 

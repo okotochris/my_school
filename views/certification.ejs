@@ -304,8 +304,8 @@ function notify(message) {
 // print = false -> opens the certificate page (it also has the Download PDF button)
 function openCertificate(type, print) {
 
-    const url = PAGES[type].url + (print ? '?print=1' : '');
-    window.open(url, '_blank');
+    const url = PAGES[type].url ;
+    window.open(url);
 
 }
 

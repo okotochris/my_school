@@ -13,6 +13,7 @@
         }
 
         :root {
+            --s: 1;                    /* screen scale, set by the fit script */
             --navy: #1e3a8a;
             --gold: #b8892b;
             --gold-light: #e8d3a0;
@@ -126,36 +127,51 @@
         }
 
         /* ===== Certificate ===== */
-        .certificate {
+        /* ===== Screen scaling =====
+           .cert-scaler takes the space of the scaled certificate and the
+           certificate inside is shrunk with transform, so the design looks
+           identical on a phone and on a laptop. */
+        .cert-scaler {
             position: relative;
-            width: 297mm;
-            height: 210mm;
+            width: calc(297mm * var(--s));
+            height: calc(210mm * var(--s));
             margin: 16px auto;
-            padding: 9mm;
-            background: #fffdf7;
-            box-shadow: 0 6px 24px rgba(0, 0, 0, .18);
             page-break-after: always;
             break-after: page;
-            overflow: hidden;
         }
 
-        .certificate:last-child {
+        .cert-scaler:last-child {
             page-break-after: auto;
             break-after: auto;
         }
 
+        .certificate {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 297mm;
+            height: 210mm;
+            padding: 6mm;
+            background: #fffdf7;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, .18);
+            overflow: hidden;
+            transform: scale(var(--s));
+            transform-origin: 0 0;
+        }
+
+
         /* Double frame: thick navy outside, thin gold inside */
         .frame-outer {
             height: 100%;
-            border: 3mm solid var(--navy);
-            padding: 2mm;
+            border: 6mm solid var(--navy);
+            padding: 2.5mm;
         }
 
         .frame-inner {
             position: relative;
             height: 100%;
-            border: 0.8mm solid var(--gold);
-            padding: 8mm 16mm 6mm;
+            border: 1.2mm solid var(--gold);
+            padding: 7mm 16mm 5mm;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -165,8 +181,8 @@
         /* Gold corner squares */
         .corner {
             position: absolute;
-            width: 9mm;
-            height: 9mm;
+            width: 12mm;
+            height: 12mm;
             background: var(--gold);
         }
         .corner.tl { top: -1.2mm; left: -1.2mm; }
@@ -207,7 +223,7 @@
 
         .school-name {
             margin: 2mm 0 0;
-            font-size: 8.5mm;
+            font-size: 10.5mm;
             font-weight: bold;
             letter-spacing: .5mm;
             text-transform: uppercase;
@@ -216,7 +232,7 @@
 
         .school-address {
             margin: 1mm 0 0;
-            font-size: 3.6mm;
+            font-size: 4.6mm;
             color: var(--muted);
         }
 
@@ -230,7 +246,7 @@
         /* ----- Title ----- */
         .title {
             margin: 2mm 0 0;
-            font-size: 14mm;
+            font-size: 8mm;
             font-weight: normal;
             font-style: italic;
             color: var(--gold);
@@ -266,7 +282,7 @@
         .statement {
             margin: 4mm 0 0;
             max-width: 200mm;
-            font-size: 4.6mm;
+            font-size: 5.6mm;
             line-height: 1.6;
         }
 
@@ -341,16 +357,46 @@
         @media print {
             html, body { background: #fff; }
             .toolbar { display: none; }
-            .certificate {
+            .cert-scaler {
+                width: 297mm;
+                height: 210mm;
                 margin: 0;
+            }
+
+            .certificate {
+                transform: none;
                 box-shadow: none;
             }
         }
     </style>
 
     <% if (!locals.forPdf) { %>
+
+    <!-- Fit the certificate to the screen width (phone, tablet, laptop) -->
+    <script>
+        (function () {
+            var CERT_WIDTH_PX = 297 * 96 / 25.4;   // 297mm in CSS pixels
+            var SIDE_SPACE = 16;                   // small gap left and right
+
+            function fit() {
+                var available = document.documentElement.clientWidth - SIDE_SPACE;
+                var scale = Math.min(1, available / CERT_WIDTH_PX);
+                document.documentElement.style.setProperty('--s', scale.toFixed(4));
+            }
+
+            fit();
+            window.addEventListener('resize', fit);
+            window.addEventListener('orientationchange', fit);
+        })();
+    </script>
+
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+
+            // Opened with ?print=1 (from the Certificates page) -> open the print dialog once everything has loaded
+            if (new URLSearchParams(window.location.search).get('print') === '1') {
+                window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 400); });
+            }
 
             const btn = document.getElementById('downloadBtn');
             if (!btn) return;
@@ -486,6 +532,7 @@
 
     <% students.forEach((student, idx) => { %>
 
+    <div class="cert-scaler">
     <section class="certificate">
         <div class="frame-outer">
             <div class="frame-inner">
@@ -521,12 +568,12 @@
                 <% if (student.passport) { %>
                     <img class="passport" src="<%= student.passport %>" alt="<%= student.fullname %>">
                 <% } %>
-
+                    <div style="height:10px"></div>
                 <div class="student-name"><%= student.fullname %></div>
 
                 <p class="statement">
-                    has successfully completed <strong>six years</strong> of Primary Education<% if (student.schoolsession) { %>
-                        in the <strong><%= student.schoolsession %></strong> academic session<% } %>
+                    has successfully completed <strong>six years</strong> of Primary Education
+                        in the <strong> 2025 / 2026 </strong> academic session
                     and passed the prescribed Tests/Examinations, and is hereby awarded
                     this certificate under our hands and seal.
                 </p>
@@ -602,6 +649,7 @@
             </div>
         </div>
     </section>
+    </div>
 
     <% }) %>
 
