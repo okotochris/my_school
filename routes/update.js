@@ -17,7 +17,7 @@ const fs = require("fs");
 
 //UPDATE STUDENT PROFILE
 router.patch("/update-student", upload.single("passport"), async (req, res) => {
-  const { studentId, userName, addmissionNo, dobValue, classValue, gender } = req.body;
+  const { studentId, userName, addmissionNo, dob, classN, gender } = req.body;
 
   if (!studentId) {
     return res.status(400).json({ message: "studentId is required" });
@@ -32,9 +32,9 @@ router.patch("/update-student", upload.single("passport"), async (req, res) => {
   const updateData = {};
   if (userName) updateData.fullname = userName;
   if (addmissionNo) updateData.addmissionNo = addmissionNo;
-  if (dobValue) updateData.dob = dobValue;
+  if (dob) updateData.dob = dob;
   if (gender) updateData.gender = gender;
-  if (classValue) updateData.class = classValue;
+  if (classN) updateData.class = classN;
   if (req.session.school) updateData.schoolName = req.session.school;
   if (image) updateData.passport = image.secure_url;
 

@@ -128,6 +128,7 @@ router.patch(
     '/api/student/update-profile',
     upload.single('passport'),
     async (req, res) => {
+   
         try {
             const { studentId } = req.body;
 
@@ -361,6 +362,7 @@ router.get('/admin/timetable/:class/:school', async (req, res) => {
 //STUDENT UPDATE PROFILE
 router.patch('/student/profile-update/:_id', upload.single('passport'), async (req, res) => {
     try {
+
         const studentId = req.params._id;
         const updateData = req.body;
         const guardianData = {
