@@ -296,7 +296,7 @@ table {
 }
 
 .result-table .subject-col {
-    width: 30%;
+    width: 45%;
     padding-left: 6px;
     text-align: left;
 }
@@ -355,6 +355,7 @@ table {
     padding-left: 5px;
     text-align: left;
     font-size: 9px;
+    width: 45%;
 }
 
 .skills-table td {

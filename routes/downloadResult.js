@@ -23,7 +23,10 @@ router.get("/result/pdf-view", async (req, res) => {
       term,
       schoolName,
     };
-
+    // Only filter by studentId when one is supplied
+    if (req.query.studentId) {
+      filter.studentId = req.query.studentId;
+    }
     // Only filter by class when one is supplied
     if (sclass) {
       filter.studentClass = sclass;
@@ -141,7 +144,7 @@ router.get("/results/image", async (req, res) => {
     if (sclass) {
       params.set("sclass", sclass);
     }
-    if (sclass) {
+    if (studentId) {
       params.set("studentId", studentId);
     }
 
