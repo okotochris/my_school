@@ -8,12 +8,13 @@
   const session = firstResult?.section || '';
   const term = firstResult?.term || '';
   const schoolName = firstResult?.schoolName || '';
-
+  const studentId = firstResult?.studentId || '';
   const params = new URLSearchParams({
     session,
     term,
     schoolName,
-    sclass: sclass 
+    sclass: sclass,
+    studentId,
   }).toString();
 
   const pdfUrl = `/results/pdf?${params}`;
