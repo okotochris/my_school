@@ -17,7 +17,7 @@ const router = express.Router()
 router.post("/result", async (req, res) => {
   let clas = req.body.class;
   let term = req.body.term;
-  let id = req.body.studentId;
+  let id = req.body.studentId.trim();
   let name = ''
   try {
 
@@ -27,11 +27,13 @@ router.post("/result", async (req, res) => {
       res.render("blacklistfile", { blackListStudent });
       return
     }
-    let student = await StudentProfile.findOne({ studentId: id });
+
+    const student = await StudentProfile.findOne({ studentId: id });
+
     name = StudentProfile.fullname;
     //UPDATED RESULT LOGIC
     const results = await StudentResult.find({ studentId: id, studentClass: clas, term })
-    if(results){
+    if(results.length > 0){
       //check if school has made payment
        let schoolName = student.schoolName.toLowerCase().toLocaleLowerCase().trim();
 
