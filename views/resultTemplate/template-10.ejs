@@ -8,8 +8,8 @@
   const session = firstResult?.section || '';
   const term = firstResult?.term || '';
   const schoolName = firstResult?.schoolName || '';
-  const studentId = firstResult?.studentId || '';
-
+  const studentId = isBulk ? '' :  firstResult?.studentId;
+  
   const params = new URLSearchParams({
     session,
     term,
@@ -263,14 +263,15 @@
             <p><%= safe(result.Treport, 'No comment available.') %></p>
           </div>
         </div>
-
+        <br/><br/>
         <div class="sign-row">
+         
           <div class="sign-box">
-            <div class="sign-line"></div>
-            <span>Class Teacher's Sign</span>
-          </div>
-          <div class="sign-box">
-            <div class="sign-line"></div>
+            <div class="sign-line">
+              <%if(school.headTeacher.signature){ %>
+								<img src="<%= school.headTeacher.signature %>" height="20" width="50"/>
+							<% } %>
+            </div>
             <span>Head Teacher's Sign</span>
           </div>
         </div>

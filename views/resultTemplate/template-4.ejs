@@ -9,7 +9,7 @@
   const session = firstResult?.section || '';
   const term = firstResult?.term || '';
   const schoolName = firstResult?.schoolName || '';
-  const studentId = firstResult?.studentId || '';
+  const studentId = isBulk ? '' :  firstResult?.studentId;
 
 
   const params = new URLSearchParams({
