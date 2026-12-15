@@ -14,12 +14,7 @@ const subjectSchema = new mongoose.Schema(
       trim: true,
     },
 
-    classTeacherId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Teacher",
-      default: null,
-    },
-
+    
     subjects: [
       {
         subjectName: {
@@ -33,9 +28,8 @@ const subjectSchema = new mongoose.Schema(
           default: null,
         },
 
-        teacherId: {
-          type: mongoose.Schema.Types.ObjectId,
-          ref: "Teacher",
+        teacherName: {
+          type:String,
           default: null,
         },
       },

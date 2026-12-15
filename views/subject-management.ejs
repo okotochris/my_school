@@ -363,7 +363,7 @@
                     </span>
 
                     <span class="font-semibold">
-                        ${subject.teacher || ''}
+                        ${subject.teacherName || ''}
                     </span>
                 </div>
 
@@ -431,7 +431,7 @@
             function addRow() {
 
                 const teacherOptions = teachers.map(teacher => `
-        <option value="${teacher._id}">
+        <option value="${teacher.user_name}">
             ${teacher.user_name}
         </option>
     `).join("");
@@ -469,10 +469,10 @@
 
                     <select
                         name="teacher[]"
-                        class="teacher-select w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+                        class="teacher-name w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
                     >
                         <option value="">
-                            Select teacher
+                            Select teacher (optional)
                         </option>
 
                         ${teacherOptions}
@@ -526,11 +526,12 @@
                 const subjects = [];
                 rows.forEach(row => {
                     const subjectName = row.querySelector(".subject-name").value.trim();
-                    const teacherId = row.querySelector(".teacher-select").value;
+                    //const teacherId = row.querySelector(".teacher-select").value;
+                    const teacherName = row.querySelector(".teacher-name").value;
                     if (!subjectName) return;
                     subjects.push({
                         subjectName,
-                        teacherId
+                        teacherName
                     });
 
                 });
