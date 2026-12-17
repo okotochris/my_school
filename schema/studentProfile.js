@@ -45,7 +45,10 @@ const blogschema = new Schema({
         type: String,
         required: true
     },
-
+    status:{
+        type: String,
+        default:'active'
+    },
     address:String,
 
     email:String,
