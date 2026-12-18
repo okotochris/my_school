@@ -45,9 +45,7 @@ app.use(
 
 
 //connecting to dateabase
-const dbURI = 
-  "mongodb+srv://data:L6EwGXzqyzLHNFxn@school.vvirl2y.mongodb.net/school?retryWrites=true&w=majority";
-const local = 'mongodb://127.0.0.1:27017/school'
+const dbURI = process.env.dbURI
 mongoose
   .connect(dbURI , { useNewUrlParser: true, useUnifiedTopology: true })
   .then((result) => {

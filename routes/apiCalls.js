@@ -228,4 +228,19 @@ router.get("/api/school-name/:itemName/:inputField", async (req, res) => {
     res.status(500).json({ message: "server error" });
   }
 });
+
+//DELETE STUDENT AND MOVE THE RESULT TO DRAFT
+router.delete('/admin/student/:_id', isAuthenticated, async(req, res)=>{
+  try{
+    const schoolName = req.session.school
+    const studentId= req.params._id
+    await StudentProfile.findOneAndDelete({studentId, schoolName})
+     res.status(200).json({message:'Deleted'})
+    await StudentResult.updateMany({studentId, schoolName}, {status:"deactivate"}, {new:true})
+   
+  }catch(err){
+    res.status(500).json({message:'server error'})
+    console.log(err)
+  }
+})
 module.exports = router;

@@ -10,6 +10,7 @@ const studentResultSchema = new Schema({
   admissionNo: String,
   section: String,
   dob:String,
+  house:String,
   term: { type: String, required: true },
   schoolName: { type: String, required: true },
   subjects: [
@@ -44,6 +45,7 @@ const studentResultSchema = new Schema({
     tReport: String,
     classTeacherSignatre:String,
     classTeacherName:String,
+    status:String
   
 }, { timestamps: true });
 

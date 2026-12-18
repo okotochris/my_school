@@ -41,6 +41,9 @@
 	</style>
 </head>
 	<body>
+
+
+
 		<div class="no-print flex justify-center gap-2 p-4 print:hidden">
 
 			<a
@@ -72,29 +75,29 @@
 		<% resultList.forEach((result) => { %>
 		<div id="resultContainer">
 			<div class="school">
-    <div class="logo">
-        <% if (school.image?.logo) { %>
-            <img
-                src="<%= school.image.logo %>"
-                alt="<%= school.schoolName %> Logo"
-            >
-        <% } %>
-    </div>
+				<div class="logo">
+					<% if (school.image?.logo) { %>
+						<img
+							src="<%= school.image.logo %>"
+							alt="<%= school.schoolName %> Logo"
+						>
+					<% } %>
+				</div>
 
-    <div class="school-info">
-        <div class="school-name">
-            <h1><%= school.schoolName?.toUpperCase() %></h1>
-			<h3 class="text-red-500"><%= school.motto %></h3>
-        </div>
+				<div class="school-info">
+					<div class="school-name">
+						<h1><%= school.schoolName?.toUpperCase() %></h1>
+						<h3 class="text-red-500"><%= school.motto %></h3>
+					</div>
 
-        <div class="address-info">
-            <div class="address"><%= school.address %></div>
-            <div class="contact">Tel: <%= school.phone %></div>
-        </div>
-    </div>
+					<div class="address-info">
+						<div class="address"><%= school.address %></div>
+						<div class="contact">Tel: <%= school.phone %></div>
+					</div>
+				</div>
 
-    <div class="passport" style="background-image: url('<%= result.passport %>');"></div>
-</div>
+				<div class="passport" style="background-image: url('<%= result.passport %>');"></div>
+			</div>
 			
 			
 			<div class="sudent-info">

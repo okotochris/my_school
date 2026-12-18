@@ -29,6 +29,7 @@ router.post('/upload-student-result', isAuthenticated, async(req, res)=>{
        req.body.dob = student.dob
        req.body.schoolName = schoolName
        req.body.gender = student.gender
+       req.body.house = student.house
        req.body.admissionNo = student.admissionNo
        const result = await StudentResult.create(req.body)
        res.status(200).json({message:"result uploaded"})
