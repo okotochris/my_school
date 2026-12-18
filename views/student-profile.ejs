@@ -942,6 +942,7 @@
 
             async function detStudent(){
                 try {
+                    document.querySelector('.cover').style.displa = 'flex'
                     const result = await fetch(`/admin/student/${studentId}`, {method:'Delete'})
                     if(!result.ok){
                         showMessagePopup("Unable to delete try again later")
@@ -955,6 +956,7 @@
                 }finally{
                       document.querySelector('.cover').style.display = 'none';
                       document.querySelector('.deleteModule').style.display = 'none'
+                      document.querySelector('.cover').style.display = 'none'
                 }
             }
             function showDeleteModel(){
